@@ -1,0 +1,2293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#f4f6f8" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="物品归宿" />
+<meta name="format-detection" content="telephone=no" />
+<title>物品归宿 · 拍照记忆墙</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#111418; --sub:#6b7280; --line:#e7eaf0;
+    --brand:#0d9488; --brand-soft:#e6f6f4; --danger:#e5484d;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+    --r:16px;
+    --safe-b:env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.5;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:calc(64px + var(--safe-b));
+    overscroll-behavior-y:contain;
+  }
+  button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer;}
+  input{font:inherit; color:inherit;}
+  img{display:block;}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;
+    background:rgba(244,246,248,.86); backdrop-filter:saturate(180%) blur(12px);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid transparent; transition:border-color .2s;
+  }
+  .topbar.scrolled{border-bottom-color:var(--line);}
+  .brand{font-size:19px; font-weight:700; letter-spacing:.2px;}
+  .brand span{color:var(--brand);}
+  .sub{font-size:12.5px; color:var(--sub); margin-top:1px;}
+
+  main{padding:0 16px 24px;}
+
+  /* ---------- 搜索 ---------- */
+  .searchbar{
+    display:flex; align-items:center; gap:8px; margin:12px 0 14px;
+    background:var(--card); border-radius:14px; padding:0 12px; height:46px;
+    box-shadow:var(--shadow); border:1px solid var(--line);
+  }
+  .searchbar .ico{font-size:15px; opacity:.55;}
+  .searchbar input{flex:1; border:0; outline:0; background:none; height:100%; font-size:16px;}
+  .searchbar input::placeholder{color:#9aa1ad;}
+  .searchbar .clear{font-size:13px; color:var(--sub); padding:6px;}
+
+  /* ---------- 位置网格 ---------- */
+  .grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px;}
+  .pcard{
+    position:relative; background:var(--card); border-radius:var(--r); overflow:hidden;
+    box-shadow:var(--shadow); border:1px solid var(--line); text-align:left;
+  }
+  .pcard .cover{aspect-ratio:4/3; background:#eef1f5 center/cover no-repeat; position:relative;}
+  .pcard .cover .empty-cover{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    color:#a9b0bb; font-size:22px;
+  }
+  .pcard .meta{padding:9px 11px 11px;}
+  .pcard .pname{font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .pcard .pcount{font-size:12px; color:var(--sub); margin-top:2px;}
+  .badge-new{
+    position:absolute; top:8px; left:8px; background:rgba(13,148,136,.92); color:#fff;
+    font-size:11px; padding:2px 7px; border-radius:99px;
+  }
+
+  /* ---------- 空状态 ---------- */
+  .empty{text-align:center; padding:52px 20px; color:var(--sub);}
+  .empty .big{font-size:40px; margin-bottom:10px;}
+  .empty h3{margin:0 0 6px; color:var(--ink); font-size:16px;}
+  .empty p{margin:0; font-size:13.5px; line-height:1.7;}
+
+  .hint{font-size:12px; color:#98a0ac; text-align:center; margin:22px 4px 0; line-height:1.7;}
+
+  /* ---------- 位置详情 ---------- */
+  .bar{
+    display:flex; align-items:center; gap:10px; padding:10px 0 12px; position:sticky; top:0; z-index:15;
+    background:linear-gradient(180deg,var(--bg) 70%, rgba(244,246,248,0));
+  }
+  .bar .back{font-size:22px; line-height:1; padding:4px 6px 4px 0;}
+  .bar .title{font-size:16.5px; font-weight:650; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .bar .act{font-size:13px; color:var(--brand); padding:4px 2px;}
+  .bar .act.danger{color:var(--danger);}
+
+  .stat{font-size:12.5px; color:var(--sub); margin:-4px 0 12px;}
+
+  .hscroll{display:flex; gap:10px; overflow-x:auto; padding:2px 2px 12px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;}
+  .hscroll::-webkit-scrollbar{display:none;}
+  .shot{
+    flex:0 0 46%; scroll-snap-align:start; position:relative; border-radius:14px; overflow:hidden;
+    box-shadow:var(--shadow); border:1px solid var(--line); background:#eef1f5;
+  }
+  .shot .im{width:100%; aspect-ratio:3/4; background:#eef1f5 center/cover no-repeat;}
+  .shot .cap{position:absolute; left:0; right:0; bottom:0; padding:16px 8px 6px; font-size:11.5px; color:#fff;
+    background:linear-gradient(0deg, rgba(0,0,0,.55), rgba(0,0,0,0));}
+  .shot .cnt{position:absolute; right:6px; top:6px; min-width:20px; height:20px; border-radius:99px;
+    background:rgba(17,20,24,.66); color:#fff; font-size:11px; line-height:20px; text-align:center; padding:0 5px;}
+  .addshot{
+    flex:0 0 30%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    border-radius:14px; border:1.5px dashed #cfd6e0; color:var(--sub); font-size:12px; min-height:120px; background:#fbfcfd;
+  }
+  .addshot .plus{font-size:22px; color:var(--brand);}
+
+  .section-title{font-size:13px; color:var(--sub); margin:14px 2px 8px; font-weight:600; letter-spacing:.3px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .section-title .more{
+    background:transparent; border:0; padding:2px 0 2px 10px; color:var(--brand);
+    font-size:12.5px; font-weight:600; flex:0 0 auto;
+  }
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    display:inline-flex; align-items:center; gap:5px; background:var(--card); border:1px solid var(--line);
+    border-radius:99px; padding:7px 12px; font-size:13.5px; box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .chip.on{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .chip .dot-mini{width:7px; height:7px; border-radius:99px; background:var(--brand);}
+
+  /* 物品总览网格 */
+  .igrid{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;}
+  .icard{
+    position:relative; border-radius:14px; overflow:hidden; background:var(--card);
+    border:1px solid var(--line); box-shadow:var(--shadow); text-align:left;
+  }
+  .icard .im{
+    width:100%; aspect-ratio:3/4; background:#eef1f5 center/cover no-repeat;
+    display:flex; align-items:center; justify-content:center; font-size:28px; color:#c9d1dc;
+  }
+  .icard .cnt{
+    position:absolute; right:8px; top:8px; min-width:20px; height:20px; border-radius:99px;
+    background:rgba(17,20,24,.62); color:#fff; font-size:11px; line-height:20px; text-align:center; padding:0 5px;
+  }
+  .icard .meta{padding:7px 9px 9px;}
+  .icard .nm{font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .icard .sub{font-size:11.5px; color:var(--sub); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+  /* ---------- 大图 ---------- */
+  .photoview{background:#0b0d10; border-radius:var(--r); overflow:hidden; position:relative;}
+  .pwrap{position:relative; line-height:0; touch-action:manipulation;}
+  .pwrap img{
+    width:100%; height:auto; -webkit-user-select:none; user-select:none;
+    -webkit-user-drag:none; user-drag:none; -webkit-touch-callout:none;
+    pointer-events:none;
+  }
+  .pwrap.marking{cursor:crosshair; outline:3px solid rgba(13,148,136,.75); outline-offset:-3px;}
+  .mask{position:absolute; inset:0; pointer-events:none; transition:opacity .25s;}
+
+  .dot{
+    position:absolute; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:99px;
+    background:rgba(229,72,77,.92); border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35);
+  }
+  .dot.hi{background:#ff2d3d; width:26px; height:26px; margin:-13px 0 0 -13px; animation:pulse 1.2s ease-out infinite;}
+  .dot.hi::after{
+    content:''; position:absolute; inset:-11px; border-radius:99px; border:3px solid rgba(255,45,61,.55);
+    animation:ring 1.2s ease-out infinite;
+  }
+  @keyframes pulse{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(.9)}}
+  @keyframes ring{0%{transform:scale(.7); opacity:.9}100%{transform:scale(1.5); opacity:0}}
+  .dot .lbl{
+    position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%);
+    background:rgba(17,20,24,.92); color:#fff; font-size:12px; padding:3px 9px; border-radius:8px;
+    white-space:nowrap; line-height:1.5;
+  }
+  .pwrap.editing{cursor:default; outline:3px solid rgba(13,148,136,.6); outline-offset:-3px;}
+  .pwrap.editing .dot{
+    width:26px; height:26px; margin:-13px 0 0 -13px; cursor:grab; touch-action:none;
+    background:#ff2d3d; box-shadow:0 0 0 4px rgba(255,255,255,.35), 0 2px 8px rgba(0,0,0,.45);
+  }
+  .pwrap.editing .dot.dragging{cursor:grabbing; z-index:7; box-shadow:0 0 0 8px rgba(255,45,61,.25), 0 2px 10px rgba(0,0,0,.5);}
+
+  /* 物品矩形框 */
+  .pwrap .box{
+    position:absolute; border:2px solid rgba(229,72,77,.95); border-radius:6px;
+    background:rgba(229,72,77,.12); box-sizing:border-box;
+  }
+  .pwrap .box .lbl{
+    position:absolute; left:-1px; top:-1px; background:rgba(229,72,77,.95); color:#fff;
+    font-size:11.5px; padding:1px 7px; border-radius:6px; white-space:nowrap; line-height:1.6;
+  }
+  .pwrap.editing .box{cursor:grab; touch-action:none; border-width:2.5px;}
+  .pwrap.editing .box.dragging{cursor:grabbing; z-index:7;}
+  .pwrap .box.hi{border-color:#ff2d3d; box-shadow:0 0 0 4px rgba(255,45,61,.25); animation:pulse 1.2s ease-out infinite;}
+
+  /* 子容器框（照片里的盒子） */
+  .pwrap .childbox{
+    position:absolute; border:2px dashed rgba(13,148,136,.95); border-radius:8px;
+    background:rgba(13,148,136,.13); box-sizing:border-box;
+  }
+  .pwrap .childbox .clabel{
+    position:absolute; left:-1px; top:-1px; background:rgba(13,148,136,.95); color:#fff;
+    font-size:11.5px; padding:1px 7px; border-radius:6px; white-space:nowrap; line-height:1.6;
+  }
+  .pwrap .childbox .go{position:absolute; right:4px; bottom:2px; font-size:12px; color:#0b7d73;}
+
+  .pwrap .drawrect{
+    position:absolute; border:2px dashed #fff; border-radius:6px;
+    background:rgba(255,255,255,.22); box-shadow:0 0 0 1px rgba(0,0,0,.35); pointer-events:none;
+  }
+  .pwrap.drawmode{cursor:crosshair; touch-action:none; outline:3px solid rgba(13,148,136,.6); outline-offset:-3px;}
+
+  .btn.sm{font-size:14px; gap:4px; padding:0 6px;}
+
+  .path{
+    display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:12.5px; color:var(--sub);
+    margin:-2px 0 10px; line-height:1.6;
+  }
+  .path button{color:var(--brand); font-size:12.5px;}
+  .path .sep{color:#c3c9d2;}
+
+  .banner{
+    margin:0 0 10px; background:#fff6e5; border:1px solid #ffe2b0; color:#8a5a00;
+    border-radius:12px; padding:10px 12px; font-size:13px; display:flex; align-items:center; gap:8px; line-height:1.5;
+  }
+  .banner button{margin-left:auto; color:#8a5a00; text-decoration:underline; font-size:13px; white-space:nowrap;}
+
+  .photobar{display:flex; gap:10px; margin-top:12px;}
+  .btn{
+    flex:1; height:46px; border-radius:13px; font-size:15px; font-weight:600; display:flex;
+    align-items:center; justify-content:center; gap:6px; background:var(--card); border:1px solid var(--line);
+    box-shadow:var(--shadow);
+  }
+  .btn.primary{background:var(--brand); color:#fff; border-color:var(--brand);}
+  .btn.primary.on{background:#0b7d73; box-shadow:0 0 0 3px rgba(13,148,136,.18);}
+  .btn.ghost{background:#fff; color:var(--danger); border-color:#f3d3d4;}
+  .btn:disabled{opacity:.5;}
+
+  .tipline{
+    margin-top:10px; font-size:12.5px; color:var(--brand); background:var(--brand-soft);
+    border-radius:10px; padding:9px 12px; line-height:1.6;
+  }
+
+  /* ---------- 我的 ---------- */
+  .list{background:var(--card); border-radius:var(--r); border:1px solid var(--line); overflow:hidden; box-shadow:var(--shadow);}
+  .row{display:flex; align-items:center; gap:12px; padding:15px 14px; border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:0;}
+  .row .ico{font-size:17px; width:22px; text-align:center;}
+  .row .t{flex:1; font-size:14.5px;}
+  .row .t small{display:block; color:var(--sub); font-size:12px; margin-top:2px;}
+  .row .arrow{color:#c3c9d2; font-size:15px;}
+  .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 10px; text-align:center; box-shadow:var(--shadow);}
+  .kpi b{display:block; font-size:20px; font-weight:700; letter-spacing:.5px;}
+  .kpi span{font-size:11.5px; color:var(--sub);}
+  .usage{margin:12px 2px 0; font-size:12.5px; color:var(--sub);}
+  .storage{background:var(--card); border-radius:var(--r); border:1px solid var(--line); padding:14px; box-shadow:var(--shadow);}
+  .sline{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13px; color:var(--sub);}
+  .sline b{color:var(--ink); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums;}
+  .meter{height:9px; border-radius:99px; background:#eef1f5; overflow:hidden; margin:9px 0 8px;}
+  .meter > i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#2dd4bf,#0d9488); transition:width .35s ease;}
+  .meter.warn > i{background:linear-gradient(90deg,#fbbf24,#ea580c);}
+  .meter.danger > i{background:linear-gradient(90deg,#f87171,#e5484d);}
+  .pchip{display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; padding:4px 9px; border-radius:99px;
+    background:var(--brand-soft); color:var(--brand);}
+  .pchip.warn{background:#fff7ed; color:#b45309;}
+  .sbtn{margin-top:12px; width:100%; height:40px; border-radius:11px; border:1px solid #b7e0da;
+    background:#fff; color:var(--brand); font-size:13.5px; font-weight:600;}
+  .sbtn:disabled{opacity:.55;}
+  .stip{margin:11px 0 0; font-size:12.5px; line-height:1.6; color:#b45309; background:#fffbeb;
+    border:1px solid #fde68a; border-radius:10px; padding:8px 10px;}
+
+  /* ---------- 底栏 ---------- */
+  .tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:30;
+    display:flex; align-items:stretch; padding:6px 10px calc(6px + var(--safe-b));
+    background:rgba(255,255,255,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .tabbar button{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:5px 0; font-size:11px; color:var(--sub); border-radius:12px;}
+  .tabbar button .ti{font-size:19px; line-height:1.1;}
+  .tabbar button.on{color:var(--brand); font-weight:600;}
+  .tabbar button.mid .ti{
+    background:var(--brand); color:#fff; width:34px; height:34px; border-radius:99px;
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:400;
+    box-shadow:0 4px 12px rgba(13,148,136,.32); margin-top:-2px;
+  }
+
+  /* ---------- 输入弹层 ---------- */
+  .sheet-host{position:fixed; inset:0; z-index:60; display:none;}
+  .sheet-host.on{display:block;}
+  .sheet-bg{position:absolute; inset:0; background:rgba(9,12,16,.42); animation:fade .18s ease-out;}
+  .sheet{
+    position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:20px 20px 0 0;
+    padding:18px 18px calc(18px + var(--safe-b)); animation:up .24s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .sheet h3{margin:0 0 4px; font-size:16.5px;}
+  .sheet .desc{margin:0 0 12px; font-size:12.5px; color:var(--sub); line-height:1.6;}
+  .sheet input{
+    width:100%; height:48px; border-radius:12px; border:1px solid var(--line); background:#f8fafb;
+    padding:0 14px; outline:0; font-size:16px;
+  }
+  .sheet input:focus{border-color:var(--brand); background:#fff;}
+  .sheet .btns{display:flex; gap:10px; margin-top:14px;}
+  .sheet .btns.stack{flex-direction:column; gap:8px; max-height:46vh; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  .sheet .btns .btn{height:44px;}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(84px + var(--safe-b)); transform:translateX(-50%);
+    background:rgba(17,20,24,.9); color:#fff; font-size:13.5px; padding:9px 16px; border-radius:99px;
+    z-index:80; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; max-width:80vw; text-align:center;
+    display:flex; align-items:center; gap:12px; white-space:nowrap;
+  }
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(-4px);}
+  .toast.has-act{pointer-events:auto;}
+  .toast .undo{
+    flex:0 0 auto; background:transparent; border:0; padding:0; color:#5eead4;
+    font-size:13.5px; font-weight:600;
+  }
+
+  /* 全屏看大图 */
+  .zoom{
+    position:fixed; inset:0; z-index:55; background:#000;
+    display:flex; align-items:center; justify-content:center; animation:fade .16s ease;
+  }
+  .zoom img{max-width:100%; max-height:100%; object-fit:contain;}
+  .zoom .x{
+    position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); right:18px;
+    width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.16);
+    color:#fff; font-size:16px; line-height:34px; text-align:center;
+  }
+  .zoom .zbar{
+    position:absolute; left:0; right:0; bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+    display:flex; gap:10px; justify-content:center;
+  }
+  .zoom .zbar button{
+    height:42px; padding:0 18px; border-radius:99px; font-size:13.5px;
+    background:rgba(255,255,255,.16); color:#fff; border:1px solid rgba(255,255,255,.18);
+  }
+  .zoom .zbar button.danger{color:#ff8f8f; border-color:rgba(255,143,143,.4);}
+  .zoom .zpage{
+    position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); left:0; right:0;
+    text-align:center; color:rgba(255,255,255,.82); font-size:13px; pointer-events:none;
+  }
+  .zoom .znav{
+    position:absolute; top:50%; transform:translateY(-50%); width:36px; height:60px;
+    background:rgba(255,255,255,.1); color:#fff; font-size:22px; line-height:60px;
+    border-radius:10px; border:0;
+  }
+  .zoom .znav.l{left:8px;}
+  .zoom .znav.r{right:8px;}
+
+  /* 全貌图网格 */
+  .pics-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;}
+  .pg{
+    position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--line);
+    background:#eef1f5; box-shadow:var(--shadow);
+  }
+  .pg .im{width:100%; aspect-ratio:1/1; background:#eef1f5 center/cover no-repeat;}
+  .pg .cv{
+    position:absolute; left:6px; top:6px; padding:2px 7px; border-radius:7px;
+    background:rgba(17,20,24,.66); color:#fff; font-size:10.5px; line-height:1.5;
+  }
+  .pg.add{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    aspect-ratio:1/1; border:1.5px dashed #cfd6e0; color:var(--sub); font-size:11.5px; background:#fbfcfd;
+  }
+  .pg.add .plus{font-size:20px; color:var(--brand); line-height:1;}
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar">
+  <div class="brand">物品<span>归宿</span></div>
+  <div class="sub" id="topSub">拍一张照片，记住东西放在哪</div>
+</div>
+<main id="main"></main>
+<nav class="tabbar">
+  <button data-act="go-wall" id="tabWall"><span class="ti">🗂</span>记忆墙</button>
+  <button data-act="add-menu" class="mid"><span class="ti">＋</span>添加</button>
+  <button data-act="go-me" id="tabMe"><span class="ti">⚙️</span>我的</button>
+</nav>
+<div class="sheet-host" id="sheetHost"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none" />
+<input type="file" id="filePick" accept="image/*" multiple style="display:none" />
+<input type="file" id="fileImport" accept="application/json,.json" multiple style="display:none" />
+
+<script>
+(function(){
+  'use strict';
+
+  const DB_NAME = 'wupin-guishu';
+  const DB_VER = 1;
+  const STORES = ['places','photos','items','blobs','thumbs'];
+
+  let db = null;
+  const S = {
+    places: [], photos: [], items: [],
+    thumbs: new Map(),   // photoId -> objectURL
+    fullUrls: new Map(), // photoId -> objectURL
+    route: { n: 'wall' },
+    q: '',
+    marking: false,
+    editing: false,
+    drawChild: false,
+    pendingPlaceId: null,
+    pendingItemPic: null,
+    pendingReplacePhoto: null,
+    pendingMove: null,
+    suppressClick: false,
+    persisted: null      // null=未知 / true / false
+  };
+
+  const $ = s => document.querySelector(s);
+  const main = $('#main');
+
+  /* ============ 工具 ============ */
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function fmtSize(n){
+    if(!n) return '0 B';
+    if(n < 1024) return n + ' B';
+    if(n < 1024*1024) return (n/1024).toFixed(0) + ' KB';
+    if(n < 1024*1024*1024) return (n/1024/1024).toFixed(1) + ' MB';
+    return (n/1024/1024/1024).toFixed(1) + ' GB';
+  }
+  function fmtDate(ts){
+    const d = new Date(ts);
+    return (d.getMonth()+1) + '月' + d.getDate() + '日';
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  let toastTimer = null;
+  let searchTimer = null;
+  function hideToast(){
+    clearTimeout(toastTimer);
+    const t = $('#toast');
+    if(t) t.classList.remove('on', 'has-act');
+  }
+  function toast(msg, action){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.remove('has-act');
+    if(action){
+      const b = document.createElement('button');
+      b.className = 'undo';
+      b.textContent = action.label || '撤销';
+      b.addEventListener('click', () => {
+        hideToast();
+        if(action.run) action.run();
+      });
+      t.appendChild(b);
+      t.classList.add('has-act');
+    }
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, action ? 5200 : 1900);
+  }
+
+  /* ============ IndexedDB ============ */
+  function openDB(){
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        STORES.forEach(name => {
+          if(d.objectStoreNames.contains(name)) return;
+          const st = d.createObjectStore(name, { keyPath: 'id' });
+          if(name === 'photos' || name === 'items') st.createIndex('placeId', 'placeId');
+          if(name === 'items') st.createIndex('photoId', 'photoId');
+        });
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  const store = (name, mode) => db.transaction(name, mode || 'readonly').objectStore(name);
+  const req2p = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const dbAll = name => req2p(store(name).getAll());
+  const dbGet = (name, id) => req2p(store(name).get(id));
+  const dbPut = (name, val) => req2p(store(name, 'readwrite').put(val));
+  const dbDel = (name, id) => req2p(store(name, 'readwrite').delete(id));
+
+  /* ============ 图片处理 ============ */
+  function loadBitmap(file){
+    if(window.createImageBitmap){
+      return createImageBitmap(file).catch(() => loadImgFallback(file));
+    }
+    return loadImgFallback(file);
+  }
+  function loadImgFallback(file){
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); res(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('图片解码失败')); };
+      img.src = url;
+    });
+  }
+  function drawTo(bitmap, maxSide, quality){
+    const bw = bitmap.width, bh = bitmap.height;
+    const scale = Math.min(1, maxSide / Math.max(bw, bh));
+    const w = Math.max(1, Math.round(bw * scale));
+    const h = Math.max(1, Math.round(bh * scale));
+    const cvs = document.createElement('canvas');
+    cvs.width = w; cvs.height = h;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    return new Promise(res => cvs.toBlob(res, 'image/jpeg', quality)).then(blob => ({ blob, w, h }));
+  }
+  async function processImage(file, maxSide, q){
+    const side = maxSide || 1600;
+    const quality = q || .82;
+    const bmp = await loadBitmap(file);
+    const full = await drawTo(bmp, side, quality);
+    const thumb = await drawTo(bmp, 360, .7);
+    if(bmp.close) bmp.close();
+    return { full: full.blob, thumb: thumb.blob, w: full.w, h: full.h, size: full.blob.size };
+  }
+
+  /* 存储写满时的提示（QuotaExceededError） */
+  function isQuotaError(err){
+    return Boolean(err) && (err.name === 'QuotaExceededError'
+      || err.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+      || /quota/i.test(String(err.message || '')));
+  }
+
+  /* ============ 数据操作 ============ */
+  async function loadAll(){
+    const [places, photos, items, thumbs] = await Promise.all([
+      dbAll('places'), dbAll('photos'), dbAll('items'), dbAll('thumbs')
+    ]);
+    S.places = places;
+    S.photos = photos;
+    S.items = items;
+    S.thumbs.forEach(url => URL.revokeObjectURL(url));
+    S.thumbs.clear();
+    thumbs.forEach(t => S.thumbs.set(t.id, URL.createObjectURL(t.blob)));
+  }
+  const itemsOfPlace = pid => S.items.filter(i => i.placeId === pid);
+  const itemsOfPhoto = fid => S.items.filter(i => i.photoId === fid);
+  // 全貌图：照片记录上带 itemId，表示它属于某件物品本身，而不是某个位置
+  const itemPics = iid => S.photos.filter(p => p.itemId === iid).sort((a,b) => a.ts - b.ts);
+  const picCount = iid => S.photos.filter(p => p.itemId === iid).length;
+  const photosOfPlace = pid => S.photos.filter(p => p.placeId === pid && !p.itemId).sort((a,b) => a.ts - b.ts);
+  const placeById = id => S.places.find(p => p.id === id);
+  const photoById = id => S.photos.find(p => p.id === id);
+  const itemById = id => S.items.find(i => i.id === id);
+  // 封面：手动指定优先，否则取第一张
+  function coverOf(it){
+    const pics = itemPics(it.id);
+    if(!pics.length) return null;
+    return pics.find(p => p.id === it.coverPic) || pics[0];
+  }
+  // 有全貌图的物品，按最近添加排序
+  const itemsWithPics = () => S.items.filter(i => picCount(i.id) > 0).sort((a,b) => (b.ts||0) - (a.ts||0));
+  // 子容器：占了一个 place 的 parentId + 一张父照片上的 box
+  const childPlacesOf = pid => S.places.filter(p => p.parentId === pid);
+  const childPlacesOfPhoto = fid => S.places.filter(p => p.parentPhotoId === fid);
+  function placePath(id){
+    const names = [];
+    let cur = placeById(id), guard = 0;
+    while(cur && guard++ < 20){
+      names.unshift({ id: cur.id, name: cur.name });
+      cur = cur.parentId ? placeById(cur.parentId) : null;
+    }
+    return names;
+  }
+  const pathText = id => placePath(id).map(n => n.name).join(' › ');
+
+  // 兼容：老数据只有点（x/y），新数据有矩形框
+  function itemBox(it){
+    if(it.box) return it.box;
+    return { x: it.x || 0, y: it.y || 0, w: 0, h: 0 };
+  }
+  const isArea = it => !!(it.box && it.box.w > 0.02 && it.box.h > 0.02);
+
+  async function createPlace(name, parent){
+    const p = { id: uid(), name: name.trim(), ts: Date.now() };
+    if(parent){
+      p.parentId = parent.parentId;
+      p.parentPhotoId = parent.parentPhotoId;
+      p.box = parent.box;
+    }
+    await dbPut('places', p);
+    S.places.push(p);
+    return p;
+  }
+
+  async function addPhotos(placeId, files){
+    const list = Array.from(files || []);
+    if(!list.length) return 0;
+    let ok = 0;
+    let quotaHit = false;
+    toast('正在保存 0/' + list.length);
+    for(let i = 0; i < list.length; i++){
+      const f = list[i];
+      try{
+        const r = await processImage(f);
+        const pid = uid();
+        const meta = { id: pid, placeId, w: r.w, h: r.h, size: r.size, ts: Date.now() };
+        await dbPut('photos', meta);
+        await dbPut('blobs', { id: pid, blob: r.full });
+        await dbPut('thumbs', { id: pid, blob: r.thumb });
+        S.photos.push(meta);
+        S.thumbs.set(pid, URL.createObjectURL(r.thumb));
+        ok++;
+      }catch(err){
+        console.warn('图片处理失败', err);
+        if(isQuotaError(err)) quotaHit = true;
+      }
+      toast('正在保存 ' + (i+1) + '/' + list.length);
+    }
+    if(quotaHit) toast('手机存储空间不够，有 ' + (list.length - ok) + ' 张没存下。先导出备份，再删些旧照片。');
+    else toast(ok === list.length ? ('已保存 ' + ok + ' 张') : ('完成 ' + ok + '/' + list.length + ' 张'));
+    return ok;
+  }
+
+  /* 给物品本身加全貌图：存进同一套 photos/blobs/thumbs，靠 itemId 区分 */
+  async function addItemPics(itemId, files){
+    const it = itemById(itemId);
+    const list = Array.from(files || []);
+    if(!it || !list.length) return 0;
+    let ok = 0;
+    let quotaHit = false;
+    toast('正在保存 0/' + list.length);
+    for(let i = 0; i < list.length; i++){
+      try{
+        // 全貌图是主力（衣服几十件），1280 长边在手机屏上完全够，体积省一半
+        const r = await processImage(list[i], 1280, .78);
+        const pid = uid();
+        const meta = { id: pid, placeId: it.placeId || null, itemId, w: r.w, h: r.h, size: r.size, ts: Date.now() };
+        await dbPut('photos', meta);
+        await dbPut('blobs', { id: pid, blob: r.full });
+        await dbPut('thumbs', { id: pid, blob: r.thumb });
+        S.photos.push(meta);
+        S.thumbs.set(pid, URL.createObjectURL(r.thumb));
+        ok++;
+      }catch(err){
+        console.warn('全貌图处理失败', err);
+        if(isQuotaError(err)) quotaHit = true;
+      }
+      toast('正在保存 ' + (i+1) + '/' + list.length);
+    }
+    it.ts = Date.now();
+    await dbPut('items', it);
+    if(quotaHit) toast('手机存储空间不够，有 ' + (list.length - ok) + ' 张没存下。先导出备份，再删些旧照片。');
+    else toast(ok === list.length ? ('已保存 ' + ok + ' 张全貌图') : ('完成 ' + ok + '/' + list.length + ' 张'));
+    return ok;
+  }
+
+  async function fullUrl(photoId){
+    if(S.fullUrls.has(photoId)) return S.fullUrls.get(photoId);
+    const rec = await dbGet('blobs', photoId);
+    if(!rec) return '';
+    const url = URL.createObjectURL(rec.blob);
+    S.fullUrls.set(photoId, url);
+    return url;
+  }
+
+  /* 只把一条照片记录（含字节和图）从库里摘掉，不牵连别人 */
+  async function removePhotoRecord(photoId){
+    await dbDel('photos', photoId);
+    await dbDel('blobs', photoId);
+    await dbDel('thumbs', photoId);
+    S.photos = S.photos.filter(p => p.id !== photoId);
+    const tu = S.thumbs.get(photoId);
+    if(tu) URL.revokeObjectURL(tu);
+    S.thumbs.delete(photoId);
+    const fu = S.fullUrls.get(photoId);
+    if(fu) URL.revokeObjectURL(fu);
+    S.fullUrls.delete(photoId);
+  }
+
+  /* 删一件物品：连它自己的全貌图一起删。opts.keep 为真时返回快照，供撤销 */
+  async function deleteItem(itemId, opts){
+    const it = itemById(itemId);
+    if(!it) return null;
+    const keep = Boolean(opts && opts.keep);
+    const snap = { item: { ...it }, pics: [] };
+    for(const pic of itemPics(itemId)){
+      if(keep){
+        const b = await dbGet('blobs', pic.id);
+        const t = await dbGet('thumbs', pic.id);
+        snap.pics.push({ meta: { ...pic }, blob: b && b.blob, thumb: t && t.blob });
+      }
+      await removePhotoRecord(pic.id);
+    }
+    await dbDel('items', itemId);
+    S.items = S.items.filter(i => i.id !== itemId);
+    return snap;
+  }
+
+  /* 撤销删除 */
+  async function restoreItem(snap){
+    if(!snap) return;
+    await dbPut('items', snap.item);
+    S.items.push(snap.item);
+    for(const p of snap.pics){
+      await dbPut('photos', p.meta);
+      S.photos.push(p.meta);
+      if(p.blob) await dbPut('blobs', { id: p.meta.id, blob: p.blob });
+      if(p.thumb){
+        await dbPut('thumbs', { id: p.meta.id, blob: p.thumb });
+        S.thumbs.set(p.meta.id, URL.createObjectURL(p.thumb));
+      }
+    }
+  }
+
+  async function deletePhoto(photoId){
+    const ph = photoById(photoId);
+    if(!ph) return;
+    // 物品全貌图：只删这张图，物品本身保留
+    if(ph.itemId){ await removePhotoRecord(photoId); return; }
+    // 这张照片上框出的子容器一并删除（连同它们的照片和物品）
+    for(const c of childPlacesOfPhoto(photoId)) await deletePlace(c.id);
+    for(const it of itemsOfPhoto(photoId)) await deleteItem(it.id);
+    await removePhotoRecord(photoId);
+  }
+
+  async function deletePlace(placeId){
+    const photos = photosOfPlace(placeId);
+    for(const p of photos) await deletePhoto(p.id);
+    // 兜底：直挂在这个位置上的物品（连全貌图）
+    for(const it of itemsOfPlace(placeId)) await deleteItem(it.id);
+    await dbDel('places', placeId);
+    S.places = S.places.filter(p => p.id !== placeId);
+  }
+
+  /* ============ 弹层 ============ */
+  function sheetHost(){ return $('#sheetHost'); }
+
+  function askText(opts){
+    return new Promise(resolve => {
+      const host = sheetHost();
+      host.innerHTML = `
+        <div class="sheet-bg"></div>
+        <div class="sheet">
+          <h3>${esc(opts.title)}</h3>
+          ${opts.desc ? `<p class="desc">${esc(opts.desc)}</p>` : ''}
+          <input id="si" type="text" maxlength="40" value="${esc(opts.value || '')}"
+                 placeholder="${esc(opts.placeholder || '')}" autocomplete="off" />
+          <div class="btns">
+            <button class="btn" data-sheet="cancel">取消</button>
+            <button class="btn primary" data-sheet="ok">${esc(opts.okText || '确定')}</button>
+          </div>
+        </div>`;
+      host.classList.add('on');
+      const input = host.querySelector('#si');
+      const close = val => { host.classList.remove('on'); host.innerHTML = ''; resolve(val); };
+      const commit = () => {
+        const v = input.value.trim();
+        if(!v && !opts.allowEmpty){ input.focus(); return; }
+        close(v);
+      };
+      host.querySelector('[data-sheet="cancel"]').addEventListener('click', () => close(null));
+      host.querySelector('[data-sheet="ok"]').addEventListener('click', commit);
+      host.querySelector('.sheet-bg').addEventListener('click', () => close(null));
+      input.addEventListener('keydown', e => { if(e.key === 'Enter') commit(); });
+      setTimeout(() => input.focus(), 120);
+    });
+  }
+
+  function askChoice(title, desc, options){
+    return new Promise(resolve => {
+      const host = sheetHost();
+      host.innerHTML = `
+        <div class="sheet-bg"></div>
+        <div class="sheet">
+          <h3>${esc(title)}</h3>
+          ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+          <div class="btns stack">
+            ${options.map((o, i) => `<button class="btn ${i === 0 ? 'primary' : ''}" data-choice="${esc(o.value)}">${esc(o.label)}</button>`).join('')}
+          </div>
+          <div class="btns" style="margin-top:8px">
+            <button class="btn" data-sheet="cancel">取消</button>
+          </div>
+        </div>`;
+      host.classList.add('on');
+      const close = val => { host.classList.remove('on'); host.innerHTML = ''; resolve(val); };
+      host.querySelectorAll('[data-choice]').forEach(b => {
+        b.addEventListener('click', () => close(b.dataset.choice));
+      });
+      host.querySelector('[data-sheet="cancel"]').addEventListener('click', () => close(null));
+      host.querySelector('.sheet-bg').addEventListener('click', () => close(null));
+    });
+  }
+
+  function askConfirm(title, desc, okText){
+    return new Promise(resolve => {
+      const host = sheetHost();
+      host.innerHTML = `
+        <div class="sheet-bg"></div>
+        <div class="sheet">
+          <h3>${esc(title)}</h3>
+          ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+          <div class="btns">
+            <button class="btn" data-sheet="cancel">取消</button>
+            <button class="btn ghost" data-sheet="ok">${esc(okText || '确定')}</button>
+          </div>
+        </div>`;
+      host.classList.add('on');
+      const close = val => { host.classList.remove('on'); host.innerHTML = ''; resolve(val); };
+      host.querySelector('[data-sheet="cancel"]').addEventListener('click', () => close(false));
+      host.querySelector('[data-sheet="ok"]').addEventListener('click', () => close(true));
+      host.querySelector('.sheet-bg').addEventListener('click', () => close(false));
+    });
+  }
+
+  /* ============ 视图 ============ */
+  function setTabs(active){
+    $('#tabWall').classList.toggle('on', active === 'wall');
+    $('#tabMe').classList.toggle('on', active === 'me');
+  }
+  function go(route, keep){
+    S.route = route;
+    S.marking = false;
+    S.drawChild = false;
+    S.editing = !!(keep && keep.editing);
+    S.pendingMove = (keep && keep.pendingMove) || null;
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  function exitEditMode(){
+    if(!S.editing) return;
+    S.editing = false;
+    const wrap = $('#pwrap');
+    if(wrap) wrap.classList.remove('editing');
+    const et = $('#editTip');
+    if(et) et.style.display = 'none';
+    const tb = document.querySelector('[data-act="toggle-edit"]');
+    if(tb) tb.textContent = '调整';
+  }
+
+  function placeCard(p){
+    const photos = photosOfPlace(p.id);
+    const cover = photos.length ? S.thumbs.get(photos[0].id) : '';
+    const n = itemsOfPlace(p.id).length;
+    const kids = childPlacesOf(p.id).length;
+    return `
+      <button class="pcard" data-act="open-place" data-id="${p.id}">
+        <div class="cover" ${cover ? `style="background-image:url('${cover}')"` : ''}>
+          ${cover ? '' : '<div class="empty-cover">📷</div>'}
+          ${photos.length ? '' : '<div class="badge-new">待拍照</div>'}
+        </div>
+        <div class="meta">
+          <div class="pname">${esc(p.name)}</div>
+          <div class="pcount">${photos.length ? photos.length + ' 张 · ' : ''}${n} 件物品${kids ? ' · 含 ' + kids + ' 个容器' : ''}</div>
+        </div>
+      </button>`;
+  }
+
+  function viewWall(){
+    setTabs('wall');
+    $('#topSub').textContent = '拍一张照片，记住东西放在哪';
+    const places = S.places.filter(p => !p.parentId).sort((a, b) => b.ts - a.ts);
+    const allPicItems = itemsWithPics();
+    const withPics = allPicItems.slice(0, 12);
+    main.innerHTML = `
+      <div class="searchbar">
+        <span class="ico">🔍</span>
+        <input id="q" inputmode="search" enterkeyhint="search" placeholder="搜物品，例如：护照" value="${esc(S.q)}" />
+        <button class="clear" id="qClear" style="${S.q ? '' : 'display:none'}">清除</button>
+      </div>
+      <div id="results" style="display:none"></div>
+      <div id="homeBody">
+        ${places.length ? `<div class="grid">${places.map(placeCard).join('')}</div>` : (S.items.length ? '' : `
+          <div class="empty">
+            <div class="big">🗄</div>
+            <h3>还没有记录任何位置</h3>
+            <p>点下面的「＋ 添加」，<br/>给抽屉、柜子拍一张照片，<br/>再点照片上的位置标上物品名。<br/><br/>衣服这类东西不用记位置，<br/>直接「记一件物品」，拍它的全貌就行。</p>
+          </div>`)}
+        ${S.items.length ? `<div class="section-title"><span>物品 · ${S.items.length}</span>
+          <button class="more" data-act="open-items" data-id="all">全部 ›</button></div>` : ''}
+        ${withPics.length ? `<div class="hscroll">${withPics.map(it => {
+            const pic = coverOf(it);
+            const th = pic ? S.thumbs.get(pic.id) : '';
+            const n = picCount(it.id);
+            return `<button class="shot" data-act="open-item" data-id="${it.id}" style="flex:0 0 34%">
+              <div class="im" ${th ? `style="background-image:url('${th}')"` : ''}></div>
+              <div class="cap">${esc(it.name)}</div>
+              ${n > 1 ? `<span class="cnt">${n}</span>` : ''}
+            </button>`;
+          }).join('')}</div>` : ''}
+        <p class="hint">照片只存在这台设备的浏览器里，不会上传。<br/>清理浏览器数据会丢失，记得在「我的」里导出备份。</p>
+      </div>`;
+    wireSearch();
+    if(S.q) paintResults();
+  }
+
+  function wireSearch(){
+    const input = $('#q');
+    const clearBtn = $('#qClear');
+    if(!input) return;
+    input.addEventListener('input', () => {
+      S.q = input.value;
+      clearBtn.style.display = S.q ? '' : 'none';
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(paintResults, 110);
+    });
+    clearBtn.addEventListener('click', () => {
+      S.q = ''; input.value = ''; clearBtn.style.display = 'none'; paintResults(); input.focus();
+    });
+  }
+
+  function paintResults(){
+    const rb = $('#results'), hb = $('#homeBody');
+    if(!rb || !hb) return;
+    const q = S.q.trim().toLowerCase();
+    if(!q){ rb.style.display = 'none'; rb.innerHTML = ''; hb.style.display = ''; return; }
+    hb.style.display = 'none';
+    rb.style.display = '';
+
+    const terms = S.q.trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean);
+    const hayOf = it => {
+      const parts = [it.name || ''];
+      if(it.tags && it.tags.length) parts.push(it.tags.join(' '));
+      if(it.placeId){ const p = placeById(it.placeId); if(p) parts.push(pathText(p.id)); }
+      return parts.join(' ').toLowerCase();
+    };
+    const hitItems = S.items.filter(i => terms.every(t => hayOf(i).includes(t)))
+      .sort((a, b) => b.ts - a.ts);
+    const hitPlaces = S.places.filter(p => terms.every(t => p.name.toLowerCase().includes(t)));
+
+    if(!hitItems.length && !hitPlaces.length){
+      rb.innerHTML = `<div class="empty"><div class="big">🕵️</div><h3>没找到「${esc(S.q)}」</h3>
+        <p>换个叫法试试，比如「充电线」也可以写成「数据线」。</p></div>`;
+      return;
+    }
+
+    let html = '';
+    if(hitItems.length){
+      html += `<div class="section-title">物品 · ${hitItems.length}</div>`;
+      html += hitItems.map(it => {
+        const pics = itemPics(it.id);
+        const pic = coverOf(it);
+        const ph = photoById(it.photoId);
+        const place = it.placeId ? placeById(it.placeId) : (ph ? placeById(ph.placeId) : null);
+        const th = pic ? S.thumbs.get(pic.id) : (ph ? S.thumbs.get(ph.id) : '');
+        return `
+          <button class="pcard" style="display:flex; align-items:center; gap:12px; padding:8px; width:100%; margin-bottom:8px; text-align:left;"
+                  data-act="open-item" data-id="${it.id}">
+            <div style="width:84px; height:84px; flex:0 0 84px; border-radius:11px; background:#eef1f5 center/cover no-repeat;
+                        ${th ? `background-image:url('${th}')` : ''}"></div>
+            <div style="flex:1; min-width:0">
+              <div class="pname" style="font-size:15px">${esc(it.name)}</div>
+              <div class="pcount" style="font-size:12.5px; color:var(--sub); margin-top:3px">
+                ${esc(place ? pathText(place.id) : '还没记位置')} · ${fmtDate(it.ts)}
+              </div>
+              <div style="font-size:11.5px; color:var(--brand); margin-top:5px">
+                ${pic ? '全貌图 ' + pics.length + ' 张 · 点开看大图' : '还没有全貌图，点开补一张'} →
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+    }
+    if(hitPlaces.length){
+      html += `<div class="section-title" style="margin-top:16px">位置 · ${hitPlaces.length}</div>`;
+      html += `<div class="grid">${hitPlaces.map(placeCard).join('')}</div>`;
+    }
+    rb.innerHTML = html;
+  }
+
+  function viewPlace(placeId){
+    const p = placeById(placeId);
+    if(!p) return go({ n: 'wall' });
+    setTabs('wall');
+    $('#topSub').textContent = '位置详情';
+    const photos = photosOfPlace(placeId);
+    const items = itemsOfPlace(placeId).sort((a, b) => b.ts - a.ts);
+    const kids = childPlacesOf(placeId);
+    const path = placePath(placeId);
+    const backAct = p.parentId ? 'open-place' : 'go-wall';
+
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="${backAct}" data-id="${p.parentId || ''}">‹</button>
+        <div class="title">${esc(p.name)}</div>
+        <button class="act" data-act="rename-place" data-id="${p.id}">改名</button>
+        <button class="act danger" data-act="del-place" data-id="${p.id}">删除</button>
+      </div>
+      ${path.length > 1 ? `<div class="path">${path.map((n, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-act="open-place" data-id="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : ''}
+      <div class="stat">${photos.length} 张照片 · ${items.length} 件物品${kids.length ? ' · ' + kids.length + ' 个子容器' : ''}</div>
+
+      <div class="hscroll">
+        ${photos.map(ph => {
+          const th = S.thumbs.get(ph.id);
+          const n = itemsOfPhoto(ph.id).length;
+          const cn = childPlacesOfPhoto(ph.id).length;
+          return `<button class="shot" data-act="open-photo" data-id="${ph.id}">
+            <div class="im" ${th ? `style="background-image:url('${th}')"` : ''}></div>
+            <div class="cap">${n} 个标记${cn ? ' · ' + cn + ' 个盒子' : ''} · ${fmtDate(ph.ts)}</div>
+          </button>`;
+        }).join('')}
+        <button class="addshot" data-act="add-photo" data-id="${p.id}">
+          <span class="plus">＋</span>拍照 / 选图
+        </button>
+      </div>
+
+      ${photos.length ? '' : `<div class="tipline">先给这个位置拍一张照片（比如打开抽屉俯拍一张），再在照片上框出物品或里面的盒子。</div>`}
+
+      ${kids.length ? `<div class="section-title">里面的容器</div>
+        <div class="grid">${kids.map(placeCard).join('')}</div>` : ''}
+
+      <div class="section-title">这里的物品</div>
+      ${items.length ? `<div class="chips">${items.map(it => `
+          <button class="chip" data-act="open-item" data-id="${it.id}">
+            <span class="dot-mini"></span>${esc(it.name)}
+          </button>`).join('')}</div>`
+        : `<p class="hint" style="text-align:left; margin:0 2px">还没有标记物品。点上面的照片，再点「标记」或拖出一个框。</p>`}
+      ${photos.length ? `<p class="hint" style="text-align:left; margin:14px 2px 0">抽屉里还有收纳盒？在照片上点「子容器」把盒子框出来，就能点进去记里面的东西。</p>` : ''}
+    `;
+  }
+
+  /* 物品详情：物品自己的全貌图 + 它放在哪 */
+  function viewItem(itemId){
+    const it = itemById(itemId);
+    if(!it) return go({ n: 'wall' });
+    setTabs('wall');
+    $('#topSub').textContent = '物品';
+    const pics = itemPics(itemId);
+    const cover = coverOf(it);
+    const place = it.placeId ? placeById(it.placeId) : null;
+
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="${it.photoId ? 'open-photo' : 'go-wall'}" data-id="${it.photoId || ''}">‹</button>
+        <div class="title">${esc(it.name)}</div>
+        <button class="act" data-act="rename-item" data-id="${it.id}">改名</button>
+        <button class="act danger" data-act="del-item" data-id="${it.id}">删除</button>
+      </div>
+
+      <div class="section-title">${pics.length ? '全貌图 · ' + pics.length + ' 张' : '全貌图'}</div>
+      <div class="pics-grid">
+        ${pics.map(p => {
+          const th = S.thumbs.get(p.id);
+          const isCover = cover && p.id === cover.id;
+          return `<button class="pg" data-act="zoom-pic" data-id="${p.id}">
+            <div class="im" ${th ? `style="background-image:url('${th}')"` : ''}></div>
+            ${isCover ? `<span class="cv">封面</span>` : ''}
+          </button>`;
+        }).join('')}
+        <button class="pg add" data-act="add-item-pic" data-id="${it.id}">
+          <span class="plus">＋</span><span>${pics.length ? '加图' : '拍全貌'}</span>
+        </button>
+      </div>
+      ${pics.length
+        ? `<p class="hint" style="margin:2px 2px 0; text-align:left">从相册选的时候可以一次勾好几张。点图看大图，能设为封面或删掉那一张。</p>`
+        : `<div class="tipline">一格格的东西也能合成一条记录——比如「春季裤子」，把几条裤子各拍一张传进来。</div>`}
+
+      <div class="section-title">放在哪</div>
+      <div class="list">
+        ${place ? `<button class="row" data-act="locate-item" data-id="${it.id}">
+            <span class="ico">📍</span>
+            <span class="t">${esc(pathText(place.id))}<small>点开看它在照片上的位置</small></span>
+            <span class="arrow">›</span>
+          </button>` : `<button class="row" data-act="locate-item" data-id="${it.id}">
+            <span class="ico">📍</span>
+            <span class="t">还没记位置<small>衣服这类东西，不记位置也能用</small></span>
+            <span class="arrow">›</span>
+          </button>`}
+      </div>
+      <div class="section-title">标签</div>
+      <div class="chips">
+        ${(it.tags || []).map(t => `<button class="chip" data-act="edit-tags" data-id="${it.id}">${esc(t)}</button>`).join('')}
+        <button class="chip" data-act="edit-tags" data-id="${it.id}">＋ 加标签</button>
+      </div>
+
+      <p class="hint">全貌图只属于这件物品，不会混进位置照片里。正面、背面、细节都可以各拍一张。</p>
+    `;
+  }
+
+  /* 全部物品：衣服多了以后的主要浏览入口 */
+  function viewItems(filter){
+    const f = filter || 'all';
+    setTabs('wall');
+    $('#topSub').textContent = '物品总览';
+    const all = S.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const list = f === 'pic' ? all.filter(i => picCount(i.id) > 0)
+      : f === 'noplace' ? all.filter(i => !i.placeId)
+      : all;
+    const tab = (v, label, n) => `<button class="chip ${f === v ? 'on' : ''}" data-act="open-items" data-id="${v}">${label}${n === undefined ? '' : ' ' + n}</button>`;
+
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="go-wall">‹</button>
+        <div class="title">全部物品</div>
+        <button class="act" data-act="new-item">新增</button>
+      </div>
+      <div class="chips">
+        ${tab('all', '全部', all.length)}
+        ${tab('pic', '有全貌图')}
+        ${tab('noplace', '没记位置')}
+      </div>
+      ${list.length ? `<div class="igrid" style="margin-top:12px">${list.map(itemCard).join('')}</div>`
+        : `<div class="empty">
+            <div class="big">👕</div>
+            <h3>这里还是空的</h3>
+            <p>点右上「新增」，或者底部「＋ 添加」→「记一件物品」。<br/>衣服这类东西不用先有位置，拍全貌就行。</p>
+          </div>`}
+    `;
+  }
+
+  function itemCard(it){
+    const pic = coverOf(it);
+    const prev = pic || photoById(it.photoId);
+    const th = prev ? S.thumbs.get(prev.id) : '';
+    const n = picCount(it.id);
+    const place = it.placeId ? placeById(it.placeId) : null;
+    return `<button class="icard" data-act="open-item" data-id="${it.id}">
+      <div class="im" ${th ? `style="background-image:url('${th}')"` : ''}>${th ? '' : '📦'}</div>
+      ${n > 1 ? `<span class="cnt">${n}</span>` : ''}
+      <div class="meta">
+        <div class="nm">${esc(it.name)}</div>
+        <div class="sub">${esc(place ? pathText(place.id) : '没记位置')}</div>
+      </div>
+    </button>`;
+  }
+
+  async function newPlaceFlow(){
+    const name = await askText({
+      title: '新建位置',
+      desc: '写得具体一点更好找，比如「玄关抽屉」「衣柜顶层」「书房文件盒」。',
+      placeholder: '位置名称',
+      okText: '创建'
+    });
+    if(!name) return;
+    const p = await createPlace(name);
+    go({ n: 'place', id: p.id });
+  }
+
+  async function newItemFlow(){
+    const name = await askText({
+      title: '记一件物品',
+      desc: '衣服、包、鞋这类有固定样子的东西，不用先有位置——拍它自己的全貌就行。',
+      placeholder: '例如：黑色卫衣 / 登山杖',
+      okText: '创建'
+    });
+    if(!name) return;
+    const it = { id: uid(), name, photoId: null, placeId: null, x: 0, y: 0, ts: Date.now() };
+    await dbPut('items', it);
+    S.items.push(it);
+    go({ n: 'item', id: it.id });
+    toast('点「拍全貌图」给它拍一张');
+  }
+
+  /* 全屏看大图 */
+  function openZoom(url, bar){
+    const d = document.createElement('div');
+    d.className = 'zoom';
+    d.innerHTML = `<img src="${url}" alt="" /><span class="x">✕</span>`
+      + (bar ? `<div class="zbar">${bar}</div>` : '');
+    d.addEventListener('click', e => {
+      if(e.target.closest('[data-zact]')) return;  // 底部操作按钮交给调用方
+      d.remove();
+    });
+    document.body.appendChild(d);
+    return d;
+  }
+
+  /* 物品全貌图大图浏览：左右翻页 / 设封面 / 删单张 */
+  async function openGallery(itemId, startId){
+    const it = itemById(itemId);
+    const pics = itemPics(itemId);
+    if(!it || !pics.length) return;
+
+    const d = document.createElement('div');
+    d.className = 'zoom';
+    d.innerHTML = `<img id="zimg" alt="" /><span class="x">✕</span><span class="zpage"></span>
+      <button class="znav l" data-zact="prev">‹</button>
+      <button class="znav r" data-zact="next">›</button>
+      <div class="zbar">
+        <button data-zact="cover">设为封面</button>
+        <button data-zact="del" class="danger">删除这张</button>
+      </div>`;
+    document.body.appendChild(d);
+
+    const img = d.querySelector('#zimg');
+    const page = d.querySelector('.zpage');
+    const prev = d.querySelector('[data-zact="prev"]');
+    const next = d.querySelector('[data-zact="next"]');
+    const coverBtn = d.querySelector('[data-zact="cover"]');
+    const urls = {};
+    let idx = Math.max(0, pics.findIndex(p => p.id === startId));
+
+    const urlOf = async i => {
+      if(!urls[i]) urls[i] = await fullUrl(pics[i].id);
+      return urls[i];
+    };
+    const show = async i => {
+      idx = Math.max(0, Math.min(pics.length - 1, i));
+      page.textContent = (idx + 1) + ' / ' + pics.length;
+      prev.style.visibility = idx === 0 ? 'hidden' : 'visible';
+      next.style.visibility = idx === pics.length - 1 ? 'hidden' : 'visible';
+      const cur = pics[idx];
+      coverBtn.style.display = (it.coverPic ? it.coverPic === cur.id : idx === 0) ? 'none' : '';
+      const u = await urlOf(idx);
+      if(u) img.src = u;
+    };
+
+    let sx = 0, sy = 0, touching = false;
+    d.addEventListener('pointerdown', e => {
+      if(e.target.closest('[data-zact]')) return;
+      sx = e.clientX; sy = e.clientY; touching = true;
+    });
+    d.addEventListener('pointerup', e => {
+      if(!touching) return;
+      touching = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if(Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) return show(idx + (dx < 0 ? 1 : -1));
+      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) d.remove();
+    });
+
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-zact]');
+      if(!b) return;
+      const a = b.dataset.zact;
+      if(a === 'prev') return show(idx - 1);
+      if(a === 'next') return show(idx + 1);
+      const cur = pics[idx];
+      if(a === 'cover'){
+        it.coverPic = cur.id;
+        await dbPut('items', it);
+        d.remove();
+        toast('已设为封面');
+        if(S.route.n === 'item' && S.route.id === itemId) viewItem(itemId);
+        return;
+      }
+      if(a === 'del'){
+        const ok = await askConfirm('删除这张全貌图？', '只删这一张，物品本身和其它图都保留。', '删除');
+        if(!ok) return;
+        await removePhotoRecord(cur.id);
+        if(it.coverPic === cur.id){
+          delete it.coverPic;
+          await dbPut('items', it);
+        }
+        pics.splice(idx, 1);
+        if(!pics.length){
+          d.remove();
+          toast('已删除这张');
+          if(S.route.n === 'item' && S.route.id === itemId) viewItem(itemId);
+          return;
+        }
+        idx = Math.min(idx, pics.length - 1);
+        await show(idx);
+        toast('已删除这张');
+        if(S.route.n === 'item' && S.route.id === itemId) viewItem(itemId);
+        return;
+      }
+    });
+
+    await show(idx);
+  }
+
+  async function viewPhoto(photoId, focusId){
+    const ph = photoById(photoId);
+    if(!ph) return go({ n: 'wall' });
+    const place = placeById(ph.placeId);
+    setTabs('wall');
+    $('#topSub').textContent = place ? place.name : '照片';
+    const moving = S.pendingMove ? S.items.find(i => i.id === S.pendingMove.itemId) : null;
+    const path = placePath(ph.placeId);
+
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="open-place" data-id="${ph.placeId}">‹</button>
+        <div class="title">${esc(place ? place.name : '照片')}</div>
+        <button class="act" data-act="toggle-edit">${S.editing ? '完成' : '调整'}</button>
+        <button class="act danger" data-act="del-photo" data-id="${ph.id}">删除</button>
+      </div>
+      ${path.length > 1 ? `<div class="path">${path.map((n, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-act="open-place" data-id="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : ''}
+      ${moving ? `<div class="banner">给「${esc(moving.name)}」选新位置：点照片上它现在的地方<button data-act="cancel-move">取消</button></div>` : ''}
+      <div class="photoview">
+        <div class="pwrap${S.editing ? ' editing' : ''}" id="pwrap">
+          <div style="color:#8b93a0; font-size:13px; padding:60px; text-align:center;">加载中…</div>
+        </div>
+      </div>
+      <div class="photobar">
+        <button class="btn primary sm" id="btnMark" data-act="toggle-mark">📍 标记</button>
+        <button class="btn sm" id="btnChild" data-act="toggle-child">▭ 子容器</button>
+        <button class="btn sm" data-act="replace-photo" data-id="${ph.id}">🔄 换图</button>
+      </div>
+      <div class="tipline" id="markTip" style="display:none"></div>
+      <p class="hint" id="baseTip" style="margin:10px 2px 0;">点「标记」或「子容器」，再在照片上轻点或按住拖框。</p>
+      <div class="tipline" id="editTip" style="display:${S.editing ? '' : 'none'}">拖动红点或框调整位置；点它可以重命名、换位置或删除。</div>
+    `;
+
+    const url = await fullUrl(photoId);
+    const wrap = $('#pwrap');
+    if(!wrap) return;
+    const items = itemsOfPhoto(photoId);
+    const kids = childPlacesOfPhoto(photoId);
+    const focus = focusId ? items.find(i => i.id === focusId) : null;
+    const fbox = focus ? itemBox(focus) : null;
+    const fx = fbox ? (fbox.x + fbox.w / 2) * 100 : 0;
+    const fy = fbox ? (fbox.y + fbox.h / 2) * 100 : 0;
+
+    wrap.innerHTML = `
+      <img id="pimg" src="${url}" alt="位置照片" draggable="false" />
+      ${focus ? `<div class="mask" style="background:radial-gradient(circle at ${fx}% ${fy}%, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 64px, rgba(0,0,0,.42) 110px)"></div>` : ''}
+      ${items.map(it => {
+        const b = itemBox(it);
+        const hi = !!(focus && it.id === focus.id);
+        if(!isArea(it)){
+          return `<div class="dot ${hi ? 'hi' : ''}" data-act="tap-dot" data-id="${it.id}"
+                   style="left:${b.x*100}%; top:${b.y*100}%">
+            ${hi || S.editing ? `<span class="lbl">${esc(it.name)}</span>` : ''}
+          </div>`;
+        }
+        return `<div class="box ${hi ? 'hi' : ''}" data-act="tap-dot" data-id="${it.id}"
+                 style="left:${b.x*100}%; top:${b.y*100}%; width:${b.w*100}%; height:${b.h*100}%">
+          <span class="lbl">${esc(it.name)}</span>
+        </div>`;
+      }).join('')}
+      ${kids.map(k => `
+        <button class="childbox" data-act="open-place" data-id="${k.id}"
+          style="left:${k.box.x*100}%; top:${k.box.y*100}%; width:${k.box.w*100}%; height:${k.box.h*100}%">
+          <span class="clabel">${esc(k.name)}</span><span class="go">↗</span>
+        </button>`).join('')}
+    `;
+    wrap.addEventListener('click', onPhotoClick);
+    wrap.addEventListener('dragstart', e => e.preventDefault());
+    wrap.addEventListener('contextmenu', e => { if(S.marking || S.drawChild) e.preventDefault(); });
+    bindDrag(wrap);
+    bindDraw(wrap);
+    if(S.marking || S.drawChild) await paintModeUI();
+    if(focus){
+      const el = wrap.querySelector('.box.hi, .dot.hi');
+      if(el) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 260);
+    }
+  }
+
+  /* 拖动红点 / 框：编辑模式下拖到新位置，松手即存 */
+  function bindDrag(wrap){
+    wrap.querySelectorAll('.dot, .box').forEach(el => {
+      const isBox = el.classList.contains('box');
+      let st = null;
+      el.addEventListener('pointerdown', e => {
+        if(!S.editing) return;
+        e.stopPropagation();
+        try{ el.setPointerCapture(e.pointerId); }catch(err){ /* ignore */ }
+        el.classList.add('dragging');
+        const b = itemBox(S.items.find(i => i.id === el.dataset.id) || {});
+        st = { id: el.dataset.id, isBox, w: b.w, h: b.h, x: null, y: null, moved: false };
+      });
+      el.addEventListener('pointermove', e => {
+        if(!st) return;
+        const r = wrap.getBoundingClientRect();
+        let x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        let y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+        if(st.isBox){
+          x = Math.min(1 - st.w, Math.max(0, x));
+          y = Math.min(1 - st.h, Math.max(0, y));
+        }
+        el.style.left = x * 100 + '%';
+        el.style.top = y * 100 + '%';
+        st.x = x; st.y = y; st.moved = true;
+      });
+      el.addEventListener('pointerup', async () => {
+        if(!st) return;
+        const cur = st; st = null;
+        el.classList.remove('dragging');
+        if(!cur.moved) return; // 没拖动 → 交给 click 弹菜单
+        S.suppressClick = true;
+        setTimeout(() => { S.suppressClick = false; }, 400);
+        const it = S.items.find(i => i.id === cur.id);
+        if(!it) return;
+        it.x = cur.x; it.y = cur.y; it.ts = Date.now();
+        if(cur.isBox) it.box = { x: cur.x, y: cur.y, w: cur.w, h: cur.h };
+        await dbPut('items', it);
+        toast('「' + it.name + '」的位置已更新');
+      });
+      el.addEventListener('pointercancel', () => {
+        st = null;
+        el.classList.remove('dragging');
+      });
+    });
+  }
+
+  /* 拖出一个矩形：标记物品 或 框出子容器 */
+  function bindDraw(wrap){
+    let st = null;
+    const pct = (v, total) => Math.min(100, Math.max(0, (v / total) * 100));
+    wrap.addEventListener('pointerdown', e => {
+      if(!S.marking && !S.drawChild) return;
+      if(e.target.closest('.dot, .box, .childbox')) return;
+      const ghost = document.createElement('div');
+      ghost.className = 'drawrect';
+      wrap.appendChild(ghost);
+      st = { r: wrap.getBoundingClientRect(), x0: e.clientX, y0: e.clientY, ghost, moved: false, box: null };
+      try{ wrap.setPointerCapture(e.pointerId); }catch(err){ /* ignore */ }
+    });
+    wrap.addEventListener('pointermove', e => {
+      if(!st) return;
+      if(Math.abs(e.clientX - st.x0) > 8 || Math.abs(e.clientY - st.y0) > 8) st.moved = true;
+      if(!st.moved) return;
+      const left = pct(Math.min(e.clientX, st.x0) - st.r.left, st.r.width);
+      const top = pct(Math.min(e.clientY, st.y0) - st.r.top, st.r.height);
+      const w = pct(Math.abs(e.clientX - st.x0), st.r.width);
+      const h = pct(Math.abs(e.clientY - st.y0), st.r.height);
+      st.ghost.style.left = left + '%'; st.ghost.style.top = top + '%';
+      st.ghost.style.width = w + '%'; st.ghost.style.height = h + '%';
+      st.box = { x: left / 100, y: top / 100, w: w / 100, h: h / 100 };
+    });
+    wrap.addEventListener('pointerup', async () => {
+      if(!st) return;
+      const cur = st; st = null;
+      if(cur.ghost) cur.ghost.remove();
+      const b = cur.box;
+      if(!cur.moved || !b || b.w < 0.03 || b.h < 0.03) return; // 太小 → 当点击处理
+      S.suppressClick = true;
+      setTimeout(() => { S.suppressClick = false; }, 400);
+      if(S.drawChild) await finishChildBox(b);
+      else await finishItemBox(b);
+    });
+    wrap.addEventListener('pointercancel', () => {
+      if(st && st.ghost) st.ghost.remove();
+      st = null;
+    });
+  }
+
+  async function finishItemBox(box){
+    const ph = photoById(S.route.id);
+    if(!ph) return;
+    const keepMarking = S.marking;
+    S.marking = false;
+    await paintModeUI();
+    const name = await askText({
+      title: '框住的是什么？',
+      desc: '写个好搜的名字，比如「护照」「备用钥匙」。',
+      placeholder: '物品名称',
+      okText: '保存'
+    });
+    if(!name){ S.marking = keepMarking; await paintModeUI(); return; }
+    const it = { id: uid(), photoId: ph.id, placeId: ph.placeId, name, x: box.x, y: box.y, box, ts: Date.now() };
+    await dbPut('items', it);
+    S.items.push(it);
+    toast('已标记「' + name + '」');
+    S.marking = keepMarking;
+    await viewPhoto(ph.id, it.id);
+  }
+
+  async function finishChildBox(box){
+    const ph = photoById(S.route.id);
+    if(!ph) return;
+    S.drawChild = false;
+    await paintModeUI();
+    const name = await askText({
+      title: '这是一个盒子',
+      desc: '给它起个名字。建好之后点这个框就能进去，记里面装了什么。',
+      placeholder: '例如：蓝色收纳盒 / 第 2 个抽屉',
+      okText: '创建'
+    });
+    if(!name) return;
+    await createPlace(name, { parentId: ph.placeId, parentPhotoId: ph.id, box });
+    toast('已创建「' + name + '」，点框可以进去');
+    await viewPhoto(ph.id);
+  }
+
+  async function dotMenu(it){
+    const place = placeById(it.placeId);
+    const np = picCount(it.id);
+    const act = await askChoice('「' + it.name + '」', '位置：' + (place ? pathText(it.placeId) : '—')
+      + (np ? ' · ' + np + ' 张全貌图' : ''), [
+      { label: np ? '看全貌图' : '加全貌图', value: np ? 'detail' : 'addpic' },
+      { label: '换个位置', value: 'move' },
+      { label: '重命名', value: 'rename' },
+      { label: '删除标记', value: 'del' }
+    ]);
+    if(!act) return;
+    if(act === 'detail'){
+      go({ n: 'item', id: it.id });
+      return;
+    }
+    if(act === 'addpic'){
+      S.pendingItemPic = it.id;
+      const choice = await askChoice('加全貌图', '拍它本来的样子就行。从相册选的时候可以一次勾好几张。', [
+        { label: '拍照', value: 'cam' },
+        { label: '从相册选择（可多张）', value: 'pick' }
+      ]);
+      if(!choice){ S.pendingItemPic = null; return; }
+      const input = choice === 'cam' ? $('#fileCam') : $('#filePick');
+      input.value = '';
+      input.click();
+      return;
+    }
+    if(act === 'rename'){
+      const name = await askText({ title: '重命名标记', value: it.name, placeholder: '物品名称', okText: '保存' });
+      if(!name) return;
+      it.name = name;
+      await dbPut('items', it);
+      toast('已改名');
+      viewPhoto(it.photoId, it.id);
+      return;
+    }
+    if(act === 'del'){
+      const snap = await deleteItem(it.id, { keep: true });
+      viewPhoto(it.photoId);
+      toast('已删除标记', { label: '撤销', run: async () => {
+        await restoreItem(snap);
+        toast('已恢复');
+        go({ n: 'item', id: snap.item.id });
+      }});
+      return;
+    }
+    if(act === 'move') return moveItem(it);
+  }
+
+  /* 整件物品换地方：可以只在这张照片里重新点，也可以移到另一个位置 */
+  async function moveItem(it){
+    const opts = (it.photoId && photoById(it.photoId))
+      ? [{ label: '就在这张照片里重新点位置', value: '__same__' }]
+      : [];
+    S.places.filter(p => p.id !== it.placeId).forEach(p => opts.push({ label: '→ ' + p.name, value: p.id }));
+    if(!opts.length){
+      toast('先去建一个位置，再回来标');
+      return newPlaceFlow();
+    }
+    const target = await askChoice('「' + it.name + '」现在在哪？', '选好之后，点照片上它现在所在的地方。', opts);
+    if(!target) return;
+    if(target === '__same__'){
+      go({ n: 'photo', id: it.photoId }, { pendingMove: { itemId: it.id } });
+      toast('点这件东西现在的位置');
+      return;
+    }
+    const photos = photosOfPlace(target);
+    if(!photos.length){
+      const p = placeById(target);
+      toast('「' + (p ? p.name : '那个位置') + '」还没有照片，先去拍一张');
+      return;
+    }
+    go({ n: 'photo', id: photos[0].id }, { pendingMove: { itemId: it.id } });
+    toast('点这件东西现在的位置');
+  }
+
+  /* 只换图、不重打点：photoId 不变，所有标记坐标原样保留 */
+  async function replacePhoto(photoId, file){
+    const ph = photoById(photoId);
+    if(!ph || !file) return;
+    toast('正在处理照片…');
+    let r;
+    try{
+      r = await processImage(file);
+    }catch(err){
+      return toast('这张图读不出来，换一张试试');
+    }
+    await dbPut('blobs', { id: photoId, blob: r.full });
+    await dbPut('thumbs', { id: photoId, blob: r.thumb });
+    const oldT = S.thumbs.get(photoId);
+    if(oldT) URL.revokeObjectURL(oldT);
+    S.thumbs.set(photoId, URL.createObjectURL(r.thumb));
+    const oldF = S.fullUrls.get(photoId);
+    if(oldF){ URL.revokeObjectURL(oldF); S.fullUrls.delete(photoId); }
+    ph.w = r.w; ph.h = r.h; ph.size = r.size; ph.ts = Date.now();
+    await dbPut('photos', ph);
+    S.editing = true;
+    toast('照片已换，' + itemsOfPhoto(photoId).length + ' 个标记都还在原位');
+    await viewPhoto(photoId);
+  }
+
+  async function onPhotoClick(e){
+    if(S.suppressClick){ S.suppressClick = false; return; }
+    if(e.target.closest('.childbox')) return; // 子容器框由全局 open-place 处理
+    const dotEl = e.target.closest('.dot, .box');
+    const ph = photoById(S.route.id);
+    if(!ph) return;
+
+    // 1) 正在给某件物品选新位置
+    if(S.pendingMove){
+      const it = S.items.find(i => i.id === S.pendingMove.itemId);
+      if(!it){ S.pendingMove = null; return; }
+      if(dotEl && dotEl.dataset.id === it.id) return;
+      const rect = $('#pwrap').getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+      it.photoId = ph.id; it.placeId = ph.placeId; it.x = x; it.y = y; it.ts = Date.now();
+      await dbPut('items', it);
+      S.pendingMove = null;
+      toast('「' + it.name + '」已移到这儿');
+      viewPhoto(ph.id, it.id);
+      return;
+    }
+
+    // 2) 点到红点 → 操作菜单
+    if(dotEl){
+      const it = S.items.find(i => i.id === dotEl.dataset.id);
+      if(it) await dotMenu(it);
+      return;
+    }
+
+    // 3) 标记模式 → 新建标记
+    if(!S.marking) return;
+    const wrap = $('#pwrap');
+    const rect = wrap.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    S.marking = false;
+    await paintModeUI();
+    const name = await askText({
+      title: '这里放的是什么？',
+      desc: '写个好搜的名字，比如「护照」「备用钥匙」「体检报告」。',
+      placeholder: '物品名称',
+      okText: '保存标记'
+    });
+    if(!name) return;
+    const it = { id: uid(), photoId: ph.id, placeId: ph.placeId, name, x, y, ts: Date.now() };
+    await dbPut('items', it);
+    S.items.push(it);
+    toast('已标记「' + name + '」');
+    viewPhoto(ph.id, it.id);
+  }
+
+  async function paintModeUI(){
+    const bm = $('#btnMark'), bc = $('#btnChild'), wrap = $('#pwrap'), tip = $('#markTip'), base = $('#baseTip');
+    if(bm){
+      bm.classList.toggle('on', S.marking);
+      bm.textContent = S.marking ? '✕ 取消' : '📍 标记';
+    }
+    if(bc){
+      bc.classList.toggle('on', S.drawChild);
+      bc.textContent = S.drawChild ? '✕ 取消' : '▭ 子容器';
+    }
+    if(base) base.style.display = (S.marking || S.drawChild || S.editing) ? 'none' : '';
+    if(wrap){
+      wrap.classList.toggle('marking', S.marking);
+      wrap.classList.toggle('drawmode', S.marking || S.drawChild);
+    }
+    if(tip){
+      if(S.drawChild){
+        tip.style.display = '';
+        tip.textContent = '在照片上按住拖出一个框，把盒子框住，然后给它起个名字。建好之后点框就能进去。';
+      }else if(S.marking){
+        tip.style.display = '';
+        tip.textContent = '轻点一下是打点，按住拖动是框出物品占的范围；框完可以接着框下一个。';
+      }else{
+        tip.style.display = 'none';
+      }
+    }
+  }
+
+  /* ---------- 存储用量 / 持久化 ---------- */
+  const EST_PIC = 300 * 1024;   // 没有历史照片时的兜底估计：每张约 300KB
+
+  async function ensurePersist(){
+    try{
+      if(!(navigator.storage && navigator.storage.persist)) return false;
+      if(await navigator.storage.persisted()){ S.persisted = true; return true; }
+      const ok = await navigator.storage.persist();
+      S.persisted = Boolean(ok);
+      return S.persisted;
+    }catch(e){ return false; }
+  }
+
+  async function paintStorage(){
+    if(!$('#stUsed')) return;
+
+    const myBytes = S.photos.reduce((s, p) => s + (p.size || 0), 0);
+    const sized = S.photos.filter(p => p.size > 0);
+    const avg = sized.length ? myBytes / sized.length : EST_PIC;
+
+    let quota = 0, usage = 0;
+    try{
+      if(navigator.storage && navigator.storage.estimate){
+        const est = await navigator.storage.estimate();
+        quota = est.quota || 0;
+        usage = est.usage || 0;
+      }
+    }catch(e){}
+    const known = quota > 0;
+    const used = known ? usage : myBytes;
+
+    if(!$('#stUsed')) return;    // 等待期间用户可能已经离开这页
+    $('#stUsed').textContent = fmtSize(used);
+    $('#stQuota').textContent = known ? fmtSize(quota) : '—';
+    $('#stQuotaTxt').textContent = known ? '可用配额' : '浏览器未提供配额';
+
+    const pct = known ? Math.min(100, used / quota * 100) : 0;
+    const meter = $('#stMeter'), bar = $('#stBar');
+    if(known){
+      bar.style.opacity = '1';
+      bar.style.width = Math.max(1.5, pct).toFixed(1) + '%';
+      meter.className = 'meter' + (pct > 95 ? ' danger' : pct > 85 ? ' warn' : '');
+      $('#stEstLabel').textContent = '约还能存（按 ' + fmtSize(avg) + '/张）';
+      $('#stPhotos').textContent = Math.floor(Math.max(0, quota - used) / avg).toLocaleString() + ' 张';
+    }else{
+      bar.style.opacity = '.25';
+      bar.style.width = '100%';
+      meter.className = 'meter';
+      $('#stEstLabel').textContent = '约还能存';
+      $('#stPhotos').textContent = '—';
+    }
+
+    const chip = $('#stPersist'), btn = $('#stPersistBtn');
+    if(!(navigator.storage && navigator.storage.persist)){
+      chip.className = 'pchip warn';
+      chip.textContent = '不支持';
+      btn.style.display = 'none';
+    }else{
+      if(S.persisted === null){
+        try{ S.persisted = await navigator.storage.persisted(); }catch(e){ S.persisted = false; }
+        if(!$('#stPersist')) return;
+      }
+      if(S.persisted){
+        chip.className = 'pchip';
+        chip.textContent = '✅ 已开启';
+        btn.style.display = 'none';
+      }else{
+        chip.className = 'pchip warn';
+        chip.textContent = '⚠️ 未开启';
+        btn.style.display = '';
+        btn.disabled = false;
+        btn.textContent = '申请持久化存储';
+      }
+    }
+
+    const tip = $('#stTip');
+    if(known && pct > 95){
+      tip.style.display = '';
+      tip.textContent = '空间快满了。建议先「导出备份」，再删掉一些旧照片。';
+    }else if(known && pct > 85){
+      tip.style.display = '';
+      tip.textContent = '已用超过 85%，再存几百张就可能写不进去，建议先导出备份。';
+    }else{
+      tip.style.display = 'none';
+      tip.textContent = '';
+    }
+  }
+
+  function viewMe(){
+    setTabs('me');
+    $('#topSub').textContent = '本机存储与备份';
+    const photoCount = S.photos.length;
+    const bytes = S.photos.reduce((s, p) => s + (p.size || 0), 0);
+    main.innerHTML = `
+      <div style="height:12px"></div>
+      <div class="kpis">
+        <div class="kpi"><b>${S.places.length}</b><span>位置</span></div>
+        <div class="kpi"><b>${photoCount}</b><span>照片</span></div>
+        <div class="kpi"><b>${S.items.length}</b><span>标记</span></div>
+      </div>
+
+      <div class="section-title">存储</div>
+      <div class="storage">
+        <div class="sline"><span>已用空间</span><b id="stUsed">读取中…</b></div>
+        <div class="meter" id="stMeter"><i id="stBar"></i></div>
+        <div class="sline"><span id="stQuotaTxt">可用配额</span><b id="stQuota">—</b></div>
+        <div class="sline" style="margin-top:12px"><span id="stEstLabel">约还能存</span><b id="stPhotos">—</b></div>
+        <div class="sline" style="margin-top:8px"><span>持久化</span><span class="pchip warn" id="stPersist">检查中…</span></div>
+        <button class="sbtn" data-act="persist" id="stPersistBtn" style="display:none">申请持久化存储</button>
+        <p class="stip" id="stTip" style="display:none"></p>
+      </div>
+
+      <div class="section-title">备份</div>
+      <div class="list">
+        <button class="row" data-act="export">
+          <span class="ico">📦</span>
+          <span class="t">导出备份<small>约 ${fmtSize(bytes)} · 生成一个 JSON 文件，存到网盘或发给自己</small></span>
+          <span class="arrow">›</span>
+        </button>
+        <button class="row" data-act="import">
+          <span class="ico">📥</span>
+          <span class="t">导入备份<small>从之前导出的 JSON 恢复（会覆盖现有数据）</small></span>
+          <span class="arrow">›</span>
+        </button>
+        <button class="row" data-act="clear">
+          <span class="ico">🧹</span>
+          <span class="t" style="color:var(--danger)">清空全部数据<small>不可恢复，建议先导出</small></span>
+          <span class="arrow">›</span>
+        </button>
+      </div>
+
+      <div class="section-title">怎么用</div>
+      <div class="list" style="padding:14px 16px; display:block; font-size:13.5px; color:#3b4250; line-height:1.9">
+        1. 「＋ 记位置」建一个位置，比如「玄关抽屉」<br/>
+        2. 拍一张这个位置的照片（打开抽屉俯拍最清楚）<br/>
+        3. 进照片点「标记」：轻点打点，按住拖出一个框，写名字<br/>
+        4. 抽屉里有收纳盒：点「子容器」把盒子框出来，再点那个框进去接着记<br/>
+        5. 东西挪了位置：点「调整」直接拖；或点「换图」重拍，标记全保留<br/>
+        6. 换到别的容器：点那个标记 → 「换个位置」→ 选新位置再点一下<br/>
+        7. 衣服这类东西：底部「＋ 添加」→「记一件物品」，只拍它自己的全貌，不用先有位置<br/>
+        8. 点物品卡片能给一件东西放多张全貌图（相册可一次勾好几张）：一格子都是裤子，就合成「春季裤子」一条，几条裤子各拍一张<br/>
+        9. 点开大图可以设为封面（首页和搜索结果用它）或只删掉这一张<br/>
+        10. 搜索支持多个词，比如「黑色 卫衣」「厨房 电池」，位置名也参与匹配
+      </div>
+      <p class="hint">所有照片存在本机浏览器的 IndexedDB 里，不上传、无账号。<br/>换手机或清理缓存前，先导出备份。</p>
+    `;
+    paintStorage();
+  }
+
+  function render(){
+    const r = S.route;
+    if(r.n === 'wall') viewWall();
+    else if(r.n === 'place') viewPlace(r.id);
+    else if(r.n === 'photo') viewPhoto(r.id, r.focus);
+    else if(r.n === 'item') viewItem(r.id);
+    else if(r.n === 'items') viewItems(r.filter);
+    else if(r.n === 'me') viewMe();
+  }
+
+  /* ============ 备份 ============ */
+  function blobToDataURL(blob){
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(blob);
+    });
+  }
+  async function dataURLToBlob(dataUrl){
+    const resp = await fetch(dataUrl);
+    return resp.blob();
+  }
+
+  /* 每卷约 24MB 原始图（base64 后约 32MB），避开 iOS 单文件过大读取失败 */
+  const PART_BYTES = 24 * 1024 * 1024;
+
+  async function doExport(){
+    if(!S.photos.length && !S.places.length) return toast('还没有数据可以导出');
+
+    const groups = [];
+    let cur = [], bytes = 0;
+    for(const ph of S.photos){
+      const sz = ph.size || 400 * 1024;
+      if(cur.length && bytes + sz > PART_BYTES){ groups.push(cur); cur = []; bytes = 0; }
+      cur.push(ph); bytes += sz;
+    }
+    if(cur.length) groups.push(cur);
+    if(!groups.length) groups.push([]);
+
+    const multi = groups.length > 1;
+    const stamp = new Date().toISOString().slice(0, 10);
+    toast(multi ? ('数据较大，分 ' + groups.length + ' 个文件导出…') : '正在打包…');
+
+    const files = [];
+    for(let gi = 0; gi < groups.length; gi++){
+      const backup = {
+        app: 'wupin-guishu', v: 2, exportedAt: new Date().toISOString(),
+        part: gi + 1, parts: groups.length,
+        places: S.places.map(p => ({ ...p })),
+        items: S.items.map(i => ({ ...i })),
+        photos: []
+      };
+      for(const ph of groups[gi]){
+        const rec = await dbGet('blobs', ph.id);
+        const th = await dbGet('thumbs', ph.id);
+        backup.photos.push({
+          id: ph.id, placeId: ph.placeId, itemId: ph.itemId, w: ph.w, h: ph.h, size: ph.size, ts: ph.ts,
+          full: rec ? await blobToDataURL(rec.blob) : '',
+          thumb: th ? await blobToDataURL(th.blob) : ''
+        });
+      }
+      const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+      const suffix = multi ? ('-' + (gi + 1) + 'of' + groups.length) : '';
+      files.push(new File([blob], '物品归宿备份-' + stamp + suffix + '.json', { type: 'application/json' }));
+      if(multi) toast('已打包 ' + (gi + 1) + '/' + groups.length);
+    }
+
+    if(navigator.canShare && navigator.canShare({ files })){
+      try{
+        await navigator.share({ files, title: '物品归宿备份' });
+        return toast(multi ? ('已导出 ' + files.length + ' 个文件') : '已导出');
+      }catch(e){
+        if(e && e.name === 'AbortError') return;
+      }
+    }
+    const links = [];
+    for(const f of files){
+      const url = URL.createObjectURL(f);
+      const a = document.createElement('a');
+      a.href = url; a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      links.push(url);
+    }
+    setTimeout(() => links.forEach(u => URL.revokeObjectURL(u)), 8000);
+    const size = files.reduce((s, f) => s + f.size, 0);
+    toast('已导出 ' + fmtSize(size) + (multi ? '，共 ' + files.length + ' 个文件' : ''));
+  }
+
+  async function doImport(fileList){
+    const files = Array.from(fileList || []);
+    if(!files.length) return;
+
+    // 1) 先把所有选中的文件读成对象，任何一份坏了都不动现有数据
+    const parts = [];
+    for(const f of files){
+      let data;
+      try{ data = JSON.parse(await f.text()); }
+      catch(e){ return toast('「' + f.name + '」读不出 JSON'); }
+      if(!data || data.app !== 'wupin-guishu' || !Array.isArray(data.places)){
+        return toast('「' + f.name + '」不是「物品归宿」的备份');
+      }
+      parts.push(data);
+    }
+
+    const total = parts[0].parts || 1;
+    if(total > 1 && parts.length !== total){
+      const go2 = await askConfirm('备份可能不完整',
+        '这份备份应该有 ' + total + ' 个文件，你选了 ' + parts.length + ' 个。缺的那部分照片会丢。', '仍然导入');
+      if(!go2) return;
+    }
+
+    // 2) 合并（分卷里 places/items 是重复的，靠 id 去重）
+    const places = [], items = [], photos = [];
+    const seenP = new Set(), seenI = new Set(), seenF = new Set();
+    for(const p of parts){
+      for(const x of (p.places || [])){ if(!seenP.has(x.id)){ seenP.add(x.id); places.push(x); } }
+      for(const x of (p.items || [])){ if(!seenI.has(x.id)){ seenI.add(x.id); items.push(x); } }
+      for(const x of (p.photos || [])){ if(!seenF.has(x.id)){ seenF.add(x.id); photos.push(x); } }
+    }
+
+    // 3) 现有数据先给个后悔药
+    if(S.places.length || S.photos.length || S.items.length){
+      const choice = await askChoice('导入会覆盖当前数据',
+        '现在有 ' + S.places.length + ' 个位置、' + S.photos.length + ' 张图、' + S.items.length + ' 件物品。',
+        [{ label: '先导出一份当前数据（推荐）', value: 'backup' }, { label: '直接覆盖', value: 'go' }]);
+      if(!choice) return;
+      if(choice === 'backup'){
+        await doExport();
+        toast('已导出，再点一次导入就行');
+        return;
+      }
+    }
+
+    // 4) 图片先全部解码到内存，确认都能读再清库
+    toast('正在校验备份…');
+    const decoded = [];
+    try{
+      for(let i = 0; i < photos.length; i++){
+        const ph = photos[i];
+        decoded.push({
+          meta: { id: ph.id, placeId: ph.placeId, itemId: ph.itemId, w: ph.w, h: ph.h, size: ph.size, ts: ph.ts },
+          full: ph.full ? await dataURLToBlob(ph.full) : null,
+          thumb: ph.thumb ? await dataURLToBlob(ph.thumb) : null
+        });
+        if(photos.length > 15 && (i + 1) % 10 === 0) toast('正在校验 ' + (i + 1) + '/' + photos.length);
+      }
+    }catch(e){
+      console.warn(e);
+      return toast('备份里的图片解不出来，没有动你现有的数据');
+    }
+
+    // 5) 清理旧数据 + 写入
+    for(const name of STORES){
+      await req2p(store(name, 'readwrite').clear());
+    }
+    toast('正在恢复…');
+    try{
+      for(const p of places) await dbPut('places', p);
+      for(const it of items) await dbPut('items', it);
+      for(const d of decoded){
+        await dbPut('photos', d.meta);
+        if(d.full) await dbPut('blobs', { id: d.meta.id, blob: d.full });
+        if(d.thumb) await dbPut('thumbs', { id: d.meta.id, blob: d.thumb });
+      }
+    }catch(e){
+      console.warn(e);
+      await loadAll();
+      return toast(isQuotaError(e) ? '存储空间不够，备份没导完' : '导入中途出错了');
+    }
+
+    await loadAll();
+    S.q = '';
+    toast('恢复完成：' + places.length + ' 个位置、' + photos.length + ' 张图');
+    go({ n: 'wall' });
+  }
+
+  /* ============ 事件 ============ */
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-act]');
+    if(!t) return;
+    const act = t.dataset.act;
+    const id = t.dataset.id;
+
+    if(act === 'go-wall') return go({ n: 'wall' });
+    if(act === 'go-me') return go({ n: 'me' });
+    if(act === 'open-place') return go({ n: 'place', id });
+    if(act === 'open-photo') return go({ n: 'photo', id });
+    if(act === 'open-item'){
+      if(itemById(id)) go({ n: 'item', id });
+      return;
+    }
+    if(act === 'open-items'){
+      return go({ n: 'items', filter: id || 'all' });
+    }
+    if(act === 'edit-tags'){
+      const it = itemById(id);
+      if(!it) return;
+      const v = await askText({
+        title: '标签',
+        desc: '用空格或逗号分隔，比如「夏 上班 常穿」。搜索时也能搜到。',
+        value: (it.tags || []).join(' '),
+        placeholder: '夏 上班',
+        okText: '保存',
+        allowEmpty: true
+      });
+      if(v === null) return;
+      const tags = String(v).split(/[\s,，、]+/).filter(Boolean).slice(0, 8);
+      if(tags.length) it.tags = tags;
+      else delete it.tags;
+      await dbPut('items', it);
+      toast(tags.length ? '已保存标签' : '已清空标签');
+      if(S.route.n === 'item' && S.route.id === it.id) viewItem(it.id);
+      return;
+    }
+    if(act === 'add-menu'){
+      const choice = await askChoice('要添加什么？', '位置是一整个抽屉或柜子；单件物品只拍它自己的全貌。', [
+        { label: '记一个位置（抽屉 / 柜子）', value: 'place' },
+        { label: '记一件物品（只拍全貌）', value: 'item' }
+      ]);
+      if(!choice) return;
+      return choice === 'place' ? newPlaceFlow() : newItemFlow();
+    }
+    if(act === 'new-item'){
+      return newItemFlow();
+    }
+    if(act === 'rename-item'){
+      const it = itemById(id);
+      if(!it) return;
+      const name = await askText({ title: '重命名物品', value: it.name, placeholder: '物品名称', okText: '保存' });
+      if(!name) return;
+      it.name = name;
+      await dbPut('items', it);
+      toast('已改名');
+      if(S.route.n === 'item' && S.route.id === it.id) viewItem(it.id);
+      else viewPhoto(it.photoId, it.id);
+      return;
+    }
+    if(act === 'del-item'){
+      const it = itemById(id);
+      if(!it) return;
+      const np = picCount(it.id);
+      const ok = await askConfirm('删除「' + it.name + '」？',
+        '这个标记' + (np ? '和它的 ' + np + ' 张全貌图' : '') + '会一起删除。', '删除');
+      if(!ok) return;
+      const backPhoto = it.photoId;
+      const snap = await deleteItem(it.id, { keep: true });
+      if(backPhoto && photoById(backPhoto)) viewPhoto(backPhoto);
+      else go({ n: 'wall' });
+      toast('已删除「' + it.name + '」', { label: '撤销', run: async () => {
+        await restoreItem(snap);
+        toast('已恢复');
+        go({ n: 'item', id: snap.item.id });
+      }});
+      return;
+    }
+    if(act === 'add-item-pic'){
+      S.pendingItemPic = id;
+      const choice = await askChoice('加全貌图', '拍它本来的样子就行。从相册选的时候可以一次勾好几张。', [
+        { label: '拍照', value: 'cam' },
+        { label: '从相册选择（可多张）', value: 'pick' }
+      ]);
+      if(!choice){ S.pendingItemPic = null; return; }
+      const input = choice === 'cam' ? $('#fileCam') : $('#filePick');
+      input.value = '';
+      input.click();
+      return;
+    }
+    if(act === 'zoom-pic'){
+      const pic = photoById(id);
+      if(pic && pic.itemId){
+        await openGallery(pic.itemId, id);
+        return;
+      }
+      const url = await fullUrl(id);
+      if(url) openZoom(url);
+      return;
+    }
+    if(act === 'locate-item'){
+      const it = itemById(id);
+      if(!it) return;
+      if(it.photoId && photoById(it.photoId)) go({ n: 'photo', id: it.photoId, focus: it.id });
+      else await moveItem(it);
+      return;
+    }
+    if(act === 'new-place'){
+      return newPlaceFlow();
+    }
+    if(act === 'rename-place'){
+      const p = placeById(id);
+      if(!p) return;
+      const name = await askText({ title: '修改名称', value: p.name, placeholder: '位置名称', okText: '保存' });
+      if(!name) return;
+      p.name = name;
+      await dbPut('places', p);
+      render();
+      return;
+    }
+    if(act === 'del-place'){
+      const p = placeById(id);
+      if(!p) return;
+      const n = photosOfPlace(id).length;
+      const ok = await askConfirm('删除「' + p.name + '」？', '包含 ' + n + ' 张照片和 ' + itemsOfPlace(id).length + ' 个标记，删除后不可恢复。', '删除');
+      if(!ok) return;
+      await deletePlace(id);
+      toast('已删除');
+      go({ n: 'wall' });
+      return;
+    }
+    if(act === 'add-photo'){
+      S.pendingPlaceId = id;
+      S.pendingItemPic = null;
+      S.pendingReplacePhoto = null;
+      const choice = await askChoice('添加照片', '拍照会直接调起相机；已拍好的照片可以从相册选。', [
+        { label: '拍照', value: 'cam' },
+        { label: '从相册选择', value: 'pick' }
+      ]);
+      if(!choice) return;
+      const input = choice === 'cam' ? $('#fileCam') : $('#filePick');
+      input.value = '';
+      input.click();
+      return;
+    }
+    if(act === 'toggle-mark'){
+      exitEditMode();
+      S.marking = !S.marking;
+      if(S.marking) S.drawChild = false;
+      paintModeUI();
+      if(S.marking) toast('点一下打点，或者按住拖出一个框');
+      return;
+    }
+    if(act === 'toggle-child'){
+      exitEditMode();
+      S.drawChild = !S.drawChild;
+      if(S.drawChild) S.marking = false;
+      paintModeUI();
+      if(S.drawChild) toast('在照片上拖出一个框，把盒子框住');
+      return;
+    }
+    if(act === 'toggle-edit'){
+      S.editing = !S.editing;
+      if(S.editing) S.marking = false;
+      if(S.editing) S.drawChild = false;
+      await viewPhoto(S.route.id);
+      if(S.editing) toast('拖动红点，把挪动过的摆到新位置');
+      return;
+    }
+    if(act === 'cancel-move'){
+      S.pendingMove = null;
+      await viewPhoto(S.route.id);
+      return;
+    }
+    if(act === 'replace-photo'){
+      const n = itemsOfPhoto(id).length;
+      S.pendingReplacePhoto = id;
+      S.pendingPlaceId = null;
+      S.pendingItemPic = null;
+      const choice = await askChoice('换一张新照片', n
+        ? '新图替换旧图，已有的 ' + n + ' 个标记全部保留在原位，你只需要拖动挪动过的那几个。'
+        : '这张照片还没有标记。', [
+        { label: '拍照', value: 'cam' },
+        { label: '从相册选择', value: 'pick' }
+      ]);
+      if(!choice){ S.pendingReplacePhoto = null; return; }
+      const input = choice === 'cam' ? $('#fileCam') : $('#filePick');
+      input.value = '';
+      input.click();
+      return;
+    }
+    if(act === 'del-photo'){
+      const ph = photoById(id);
+      if(!ph) return;
+      const kids = childPlacesOfPhoto(id).length;
+      const ok = await askConfirm('删除这张照片？', '照片上的 ' + itemsOfPhoto(id).length + ' 个标记'
+        + (kids ? '、以及 ' + kids + ' 个子容器（连它们里面的照片和物品）' : '') + '都会一起删除。', '删除');
+      if(!ok) return;
+      const placeId = ph.placeId;
+      await deletePhoto(id);
+      toast('已删除');
+      go({ n: 'place', id: placeId });
+      return;
+    }
+    if(act === 'persist'){
+      const btn = $('#stPersistBtn');
+      if(btn){ btn.disabled = true; btn.textContent = '申请中…'; }
+      const ok = await ensurePersist();
+      toast(ok ? '已开启持久化，浏览器不会自动清理数据' : '未获得授权，从主屏图标打开后再试通常能通过');
+      if(S.route.n === 'me') paintStorage();
+      return;
+    }
+    if(act === 'export') return doExport();
+    if(act === 'import'){
+      const inp = $('#fileImport');
+      inp.value = '';
+      inp.click();
+      return;
+    }
+    if(act === 'clear'){
+      const ok = await askConfirm('清空全部数据？', '所有位置、照片、标记都会被删除，且无法恢复。', '全部清空');
+      if(!ok) return;
+      for(const name of STORES) await req2p(store(name, 'readwrite').clear());
+      S.fullUrls.forEach(u => URL.revokeObjectURL(u));
+      S.fullUrls.clear();
+      await loadAll();
+      S.q = '';
+      toast('已清空');
+      go({ n: 'wall' });
+      return;
+    }
+  });
+
+  async function handleFiles(files){
+    if(S.pendingItemPic){
+      const iid = S.pendingItemPic;
+      S.pendingItemPic = null;
+      if(files && files.length){
+        const n = await addItemPics(iid, files);
+        if(n > 0){
+          if(S.route.n === 'item' && S.route.id === iid) viewItem(iid);
+          else go({ n: 'item', id: iid });
+        }
+      }
+      return;
+    }
+    if(S.pendingReplacePhoto){
+      const pid = S.pendingReplacePhoto;
+      S.pendingReplacePhoto = null;
+      const f = files && files[0];
+      if(f) await replacePhoto(pid, f);
+      return;
+    }
+    const placeId = S.pendingPlaceId;
+    if(!placeId || !files || !files.length) return;
+    const n = await addPhotos(placeId, files);
+    S.pendingPlaceId = null;
+    if(n > 0){
+      if(S.route.n === 'place' && S.route.id === placeId) render();
+      else go({ n: 'place', id: placeId });
+    }
+  }
+  $('#fileCam').addEventListener('change', e => handleFiles(e.target.files));
+  $('#filePick').addEventListener('change', e => handleFiles(e.target.files));
+  $('#fileImport').addEventListener('change', e => {
+    const files = e.target.files;
+    if(files && files.length) doImport(files);
+  });
+
+  window.addEventListener('scroll', () => {
+    const bar = $('#topbar');
+    if(bar) bar.classList.toggle('scrolled', window.scrollY > 6);
+  }, { passive: true });
+
+  /* ============ PWA：同目录有 manifest 就自动当 App 用 ============ */
+  (async function wirePWA(){
+    try{
+      /* 同目录有 manifest 才升级成 PWA；.json 优先（托管商对 .webmanifest 的 MIME 支持不一致） */
+      let mf = null;
+      for(const name of ['manifest.json', 'manifest.webmanifest']){
+        try{
+          const res = await fetch(name, { method: 'HEAD' });
+          if(res.ok){ mf = name; break; }
+        }catch(e){}
+      }
+      if(!mf) return;
+      const add = (rel, href) => {
+        const l = document.createElement('link');
+        l.rel = rel; l.href = href;
+        document.head.appendChild(l);
+      };
+      add('manifest', mf);
+      add('apple-touch-icon', 'icon-192.png');
+      if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    }catch(e){
+      /* 单文件发给别人时没有这些文件，正常忽略 */
+    }
+  })();
+
+  /* ============ 启动 ============ */
+  (async function boot(){
+    try{
+      db = await openDB();
+      await loadAll();
+    }catch(err){
+      console.error(err);
+      main.innerHTML = `<div class="empty"><div class="big">😵</div><h3>本地存储不可用</h3>
+        <p>请用 Safari / Chrome 打开，或退出无痕模式后再试。</p></div>`;
+      return;
+    }
+    render();
+
+    // 静默申请持久化：浏览器同意就生效，不同意也不打扰用户
+    ensurePersist().then(ok => {
+      if(ok && S.route.n === 'me') paintStorage();
+    });
+  })();
+})();
+</script>
+</body>
+</html>
