@@ -1643,6 +1643,10 @@
 
   /* ---------- 存储用量 / 持久化 ---------- */
   const EST_PIC = 300 * 1024;   // 没有历史照片时的兜底估计：每张约 300KB
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const IS_STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
+    || navigator.standalone === true;
 
   async function ensurePersist(){
     try{
@@ -1694,10 +1698,12 @@
     }
 
     const chip = $('#stPersist'), btn = $('#stPersistBtn');
+    let hint = '';
     if(!(navigator.storage && navigator.storage.persist)){
       chip.className = 'pchip warn';
       chip.textContent = '不支持';
       btn.style.display = 'none';
+      hint = '这个浏览器不支持持久化声明。数据仍在本机，但可能被系统回收，记得定期导出备份。';
     }else{
       if(S.persisted === null){
         try{ S.persisted = await navigator.storage.persisted(); }catch(e){ S.persisted = false; }
@@ -1707,26 +1713,31 @@
         chip.className = 'pchip';
         chip.textContent = '✅ 已开启';
         btn.style.display = 'none';
+      }else if(IS_IOS && !IS_STANDALONE){
+        /* iOS 的 Safari 标签页不会授予持久化，点按钮也没用，直接引导装到主屏 */
+        chip.className = 'pchip warn';
+        chip.textContent = '⚠️ 受 iOS 限制';
+        btn.style.display = 'none';
+        hint = 'Safari 标签页里 iOS 不会授予持久化，这是系统限制。点底部「分享」→「添加到主屏幕」，之后从主屏图标打开就会自动开启。';
       }else{
         chip.className = 'pchip warn';
         chip.textContent = '⚠️ 未开启';
         btn.style.display = '';
         btn.disabled = false;
         btn.textContent = '申请持久化存储';
+        hint = '未开启持久化，手机空间紧张时浏览器可能清掉数据。';
       }
     }
 
     const tip = $('#stTip');
     if(known && pct > 95){
-      tip.style.display = '';
       tip.textContent = '空间快满了。建议先「导出备份」，再删掉一些旧照片。';
     }else if(known && pct > 85){
-      tip.style.display = '';
       tip.textContent = '已用超过 85%，再存几百张就可能写不进去，建议先导出备份。';
     }else{
-      tip.style.display = 'none';
-      tip.textContent = '';
+      tip.textContent = hint;
     }
+    tip.style.display = tip.textContent ? '' : 'none';
   }
 
   function viewMe(){
