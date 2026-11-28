@@ -42,12 +42,12 @@
   .brand span{color:var(--brand);}
   .sub{font-size:12.5px; color:var(--sub); margin-top:1px;}
 
-  main{padding:0 16px 24px;}
+  main{padding:12px 16px 24px;}
 
   /* ---------- 搜索 ---------- */
   .searchbar{
-    display:flex; align-items:center; gap:8px; margin:12px 0 14px;
-    background:var(--card); border-radius:14px; padding:0 12px; height:46px;
+    display:flex; align-items:center; gap:8px; margin:0 0 14px;
+    background:var(--card); border-radius:var(--r); padding:0 12px; height:46px;
     box-shadow:var(--shadow); border:1px solid var(--line);
   }
   .searchbar .ico{font-size:15px; opacity:.55;}
@@ -56,7 +56,7 @@
   .searchbar .clear{font-size:13px; color:var(--sub); padding:6px;}
 
   /* ---------- 位置网格 ---------- */
-  .grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px;}
+  .grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;}
   .pcard{
     position:relative; background:var(--card); border-radius:var(--r); overflow:hidden;
     box-shadow:var(--shadow); border:1px solid var(--line); text-align:left;
@@ -80,11 +80,11 @@
   .empty h3{margin:0 0 6px; color:var(--ink); font-size:16px;}
   .empty p{margin:0; font-size:13.5px; line-height:1.7;}
 
-  .hint{font-size:12px; color:#98a0ac; text-align:center; margin:22px 4px 0; line-height:1.7;}
+  .hint{font-size:12px; color:#98a0ac; text-align:center; margin:22px 0 0; line-height:1.7;}
 
   /* ---------- 位置详情 ---------- */
   .bar{
-    display:flex; align-items:center; gap:10px; padding:10px 0 12px; position:sticky; top:0; z-index:15;
+    display:flex; align-items:center; gap:10px; padding:0 0 12px; position:sticky; top:0; z-index:15;
     background:linear-gradient(180deg,var(--bg) 70%, rgba(244,246,248,0));
   }
   .bar .back{font-size:22px; line-height:1; padding:4px 6px 4px 0;}
@@ -111,7 +111,7 @@
   }
   .addshot .plus{font-size:22px; color:var(--brand);}
 
-  .section-title{font-size:13px; color:var(--sub); margin:14px 2px 8px; font-weight:600; letter-spacing:.3px;
+  .section-title{font-size:13px; color:var(--sub); margin:14px 0 8px; font-weight:600; letter-spacing:.3px;
     display:flex; align-items:center; justify-content:space-between; gap:8px;}
   .section-title .more{
     background:transparent; border:0; padding:2px 0 2px 10px; color:var(--brand);
@@ -240,14 +240,15 @@
 
   /* ---------- 我的 ---------- */
   .list{background:var(--card); border-radius:var(--r); border:1px solid var(--line); overflow:hidden; box-shadow:var(--shadow);}
-  .row{display:flex; align-items:center; gap:12px; padding:15px 14px; border-bottom:1px solid var(--line);}
+  .row{display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border-bottom:1px solid var(--line); text-align:left;}
   .row:last-child{border-bottom:0;}
-  .row .ico{font-size:17px; width:22px; text-align:center;}
+  .row .ico{flex:0 0 30px; width:30px; height:30px; border-radius:9px; background:var(--brand-soft);
+    color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:15px;}
   .row .t{flex:1; font-size:14.5px;}
   .row .t small{display:block; color:var(--sub); font-size:12px; margin-top:2px;}
   .row .arrow{color:#c3c9d2; font-size:15px;}
   .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;}
-  .kpi{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 10px; text-align:center; box-shadow:var(--shadow);}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px 10px; text-align:center; box-shadow:var(--shadow);}
   .kpi b{display:block; font-size:20px; font-weight:700; letter-spacing:.5px;}
   .kpi span{font-size:11.5px; color:var(--sub);}
   .usage{margin:12px 2px 0; font-size:12.5px; color:var(--sub);}
@@ -292,12 +293,12 @@
     box-shadow:var(--shadow); display:flex; align-items:center; justify-content:center;
     padding:6px 10px; font-size:13.5px; line-height:1.35; text-align:center; color:var(--ink);}
 
-  /* 图片外的一列标记 */
-  .plist{display:flex; flex-direction:column; gap:6px;}
-  .plist .prow{display:flex; align-items:center; gap:8px; min-height:44px; padding:0 12px;
+  /* 图片外的一列标记：宽度跟着名字走，一行放不下自动换行 */
+  .plist{display:flex; flex-wrap:wrap; gap:8px;}
+  .plist .prow{display:inline-flex; align-items:center; gap:7px; max-width:100%; min-height:40px; padding:0 12px;
     border-radius:11px; background:var(--card); border:1px solid var(--line);
-    box-shadow:var(--shadow); font-size:14px; text-align:left; color:var(--ink);}
-  .plist .prow .who{flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    box-shadow:var(--shadow); font-size:13.5px; text-align:left; color:var(--ink);}
+  .plist .prow .who{flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .plist .prow .n{flex:0 0 auto; font-size:11.5px; color:var(--sub);}
   /* 从物品详情跳回容器时高亮那一件 */
   .cell.hi, .plist .prow.hi{border-color:var(--brand); box-shadow:0 0 0 2px rgba(46,160,138,.35);}
@@ -314,6 +315,118 @@
   .claim-pic .tick{position:absolute; right:5px; top:5px; width:19px; height:19px; border-radius:50%;
     background:rgba(0,0,0,.35); color:#fff; font-size:11px; line-height:19px; text-align:center; display:none;}
   .claim-pic.on .tick{display:block; background:var(--brand);}
+
+  /* ---------- 概览 ---------- */
+  .qops{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .qop{display:flex; align-items:center; gap:9px; padding:13px 12px; border-radius:var(--r); background:var(--card);
+    border:1px solid var(--line); box-shadow:var(--shadow); font-size:13.5px; text-align:left; color:var(--ink);}
+  .qop .qi{font-size:16px; flex:0 0 auto;}
+  .alist .row .t{font-size:14px;}
+  .alv{font-size:11px; padding:2px 7px; border-radius:99px; background:#fff7ed; color:#b45309; flex:0 0 auto;}
+  .alv.hi{background:#fee2e2; color:#b91c1c;}
+  .vsum{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px;
+    box-shadow:var(--shadow); font-size:14px;}
+  .vsum .vline{display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:13.5px; color:var(--sub);}
+  .vsum .vline b{color:var(--ink); font-variant-numeric:tabular-nums;}
+
+  /* ---------- 位置列表 ---------- */
+  .ptree{background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+    box-shadow:var(--shadow); padding:4px;}
+  .plrow{display:flex; align-items:center; gap:0; border-radius:12px; padding:1px 0;}
+  .plrow:active{background:#f1f5f4;}
+  .plrow .car{flex:0 0 26px; min-height:46px; color:#7b8785; font-size:13px;}
+  .plrow .gi{flex:0 0 auto; align-self:stretch; margin-right:2px;
+    background-image:repeating-linear-gradient(to right, #dfe7e4 0 1px, transparent 1px 16px);}
+  .plrow .car.ph{visibility:hidden;}
+  .plrow .car.on{color:var(--brand);}
+  .plrow .thumb{flex:0 0 42px; width:42px; height:42px; border-radius:10px; margin-right:10px;
+    background:#eef1f5 center/cover no-repeat; display:flex; align-items:center; justify-content:center;
+    font-size:17px; color:#b9c2ce; border:1px solid var(--line);}
+  .plrow .pmain{flex:1 1 auto; min-width:0; text-align:left; padding:6px 4px;}
+  .plrow .pmain .nm{font-size:14.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .plrow .pmain .sub{font-size:11.5px; color:var(--sub); margin-top:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .plrow.kid .thumb{flex:0 0 36px; width:36px; height:36px; margin-right:8px;}
+  .plrow .pmain .nm.lo{font-weight:500; color:var(--sub);}
+  .plrow .dots{flex:0 0 36px; min-height:46px; color:#aab2bd; font-size:16px;}
+
+  /* ---------- 表单 ---------- */
+  .fsec{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:13px 14px;
+    box-shadow:var(--shadow); margin-bottom:12px;}
+  .fsec > h4{margin:0 0 11px; font-size:12.5px; color:var(--sub); font-weight:600; letter-spacing:.3px;}
+  .fld{margin-bottom:12px;}
+  .fld:last-child{margin-bottom:0;}
+  .fld > label{display:block; font-size:12.5px; color:var(--sub); margin-bottom:5px;}
+  .fld input, .fld select, .fld textarea{
+    width:100%; height:46px; border-radius:11px; border:1px solid var(--line); background:#f8fafb;
+    padding:0 12px; outline:0; font-size:16px; color:var(--ink); -webkit-appearance:none; appearance:none;
+  }
+  .fld select{background-image:linear-gradient(45deg,transparent 50%,#9aa1ad 50%),linear-gradient(135deg,#9aa1ad 50%,transparent 50%);
+    background-position:calc(100% - 16px) 20px, calc(100% - 11px) 20px; background-size:5px 5px, 5px 5px; background-repeat:no-repeat;}
+  .fld textarea{height:auto; min-height:88px; padding:10px 12px; line-height:1.55; resize:vertical;}
+  .fld input:focus, .fld select:focus, .fld textarea:focus{border-color:var(--brand); background:#fff;}
+  .frow{display:flex; gap:10px;}
+  .frow > .fld{flex:1 1 0; min-width:0;}
+  .fhint{font-size:11.5px; color:#98a0ac; margin-top:5px;}
+  .steps{display:flex; align-items:center; gap:6px; margin:2px 0 12px;}
+  .steps .sbar{display:block; flex:1; height:4px; border-radius:99px; background:#e7eaf0;}
+  .picklist{max-height:46vh; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:8px -4px 0;
+    border:1px solid var(--line); border-radius:12px;}
+  .picklist .row{border-bottom:1px solid var(--line);} 
+  .picklist .row:last-child{border-bottom:0;}
+  .steps .sbar.on{background:var(--brand);}
+  .steps .stxt{font-size:12px; color:var(--sub); margin-left:4px; flex:0 0 auto;}
+  .formbar{position:sticky; bottom:0; display:flex; gap:10px; padding:10px 0 calc(10px + var(--safe-b));
+    background:linear-gradient(0deg, var(--bg) 62%, rgba(244,246,248,0));}
+  .formbar .btn{flex:1; height:48px; border-radius:13px; border:1px solid var(--line); background:var(--card);
+    font-size:14.5px; font-weight:600; box-shadow:var(--shadow);}
+  .formbar .btn.primary{background:var(--brand); border-color:var(--brand); color:#fff; box-shadow:0 6px 16px rgba(13,148,136,.25);}
+
+  /* ---------- 管理列表（分类 / 状态） ---------- */
+  .mglist{background:var(--card); border:1px solid var(--line); border-radius:var(--r); overflow:hidden;
+    box-shadow:var(--shadow);}
+  .mgrow{display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid var(--line);}
+  .mgrow:last-child{border-bottom:0;}
+  .mgrow .mgico{flex:0 0 30px; width:30px; height:30px; border-radius:9px; background:var(--brand-soft);
+    color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:14px;}
+  .mgrow .mgt{flex:1 1 auto; min-width:0;}
+  .mgrow .mgt b{display:block; font-size:14.5px; font-weight:600; font-weight:600;}
+  .mgrow .mgt span{font-size:11.5px; color:var(--sub);}
+  .mgrow .mgdel{flex:0 0 32px; height:32px; color:#c3c9d2; font-size:15px;}
+  .sw{flex:0 0 46px; width:46px; height:27px; border-radius:99px; background:#dfe3ea; position:relative;
+    transition:background .18s;}
+  .sw::after{content:''; position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:transform .18s;}
+  .sw.on{background:var(--brand);}
+  .sw.on::after{transform:translateX(19px);}
+
+  /* ---------- 属性表 ---------- */
+  .props{background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+    box-shadow:var(--shadow); overflow:hidden;}
+  .props .prow2{display:flex; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13.5px;}
+  .props .prow2:last-child{border-bottom:0;}
+  .props .k{flex:0 0 78px; color:var(--sub); font-size:12.5px;}
+  .props .v{flex:1 1 auto; min-width:0; word-break:break-word;}
+
+  /* ---------- 物品报告 ---------- */
+  .report{position:fixed; inset:0; z-index:70; background:#fff; overflow:auto; display:none;}
+  .report.on{display:block;}
+  .report .rhead{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px; background:#fff; border-bottom:1px solid var(--line);}
+  .report .rhead h2{margin:0; font-size:16px; flex:1;}
+  .report .rhead button{font-size:13px; color:var(--brand); padding:6px 4px; font-weight:600;}
+  .report .rbody{padding:14px 16px 40px;}
+  .report .rmeta{font-size:12px; color:#6b7280; line-height:1.8;}
+  .report h3{font-size:13.5px; margin:18px 0 6px;}
+  .report table{width:100%; border-collapse:collapse; font-size:12px;}
+  .report th, .report td{border-bottom:1px solid #e7eaf0; padding:6px 4px; text-align:left; vertical-align:top;}
+  .report th{color:#6b7280; font-weight:600; background:#f8fafb;}
+  .report td.n{text-align:right; font-variant-numeric:tabular-nums;}
+  @media print{
+    body{padding:0 !important; background:#fff !important;}
+    .topbar, .tabbar, .sheet-host, .toast, #main, .zoom, .report .rhead button{display:none !important;}
+    .report{position:static !important; display:block !important; overflow:visible !important;}
+  }
 
   /* ---------- 底栏 ---------- */
   .tabbar{
@@ -428,8 +541,9 @@
 </div>
 <main id="main"></main>
 <nav class="tabbar">
-  <button data-act="go-wall" id="tabWall"><span class="ti">🗂</span>记忆墙</button>
-  <button data-act="add-menu" class="mid"><span class="ti">＋</span>添加</button>
+  <button data-act="go-wall" id="tabWall"><span class="ti">🏠</span>概览</button>
+  <button data-act="open-items" data-id="all" id="tabItems"><span class="ti">📦</span>物品</button>
+  <button data-act="go-places" id="tabPlaces"><span class="ti">🗄</span>位置</button>
   <button data-act="go-me" id="tabMe"><span class="ti">⚙️</span>我的</button>
 </nav>
 <div class="sheet-host" id="sheetHost"></div>
@@ -443,8 +557,8 @@
   'use strict';
 
   const DB_NAME = 'wupin-guishu';
-  const DB_VER = 1;
-  const STORES = ['places','photos','items','blobs','thumbs'];
+  const DB_VER = 2;    // v2：新增 meta 仓库（分类 / 状态的配置）
+  const STORES = ['places','photos','items','blobs','thumbs','meta'];
 
   let db = null;
   const S = {
@@ -453,6 +567,7 @@
     fullUrls: new Map(), // photoId -> objectURL
     route: { n: 'wall' },
     q: '',
+    iq: '',              // 物品页的搜索词（与首页分开）
     marking: false,
     editing: false,
     drawChild: false,
@@ -462,7 +577,11 @@
     pendingMove: null,
     hi: null,            // 从物品详情跳到父级容器时，高亮哪件物品
     suppressClick: false,
-    persisted: null      // null=未知 / true / false
+    persisted: null,     // null=未知 / true / false
+    cfg: null,           // 分类 / 状态配置
+    form: null,          // 物品表单向导的草稿
+    pop: {},             // 位置列表的展开状态（默认展开）
+    hpop: {}             // 概览页位置树的展开状态（默认收起）
   };
 
   const $ = s => document.querySelector(s);
@@ -482,11 +601,34 @@
     const d = new Date(ts);
     return (d.getMonth()+1) + '月' + d.getDate() + '日';
   }
+
+  /* 上次导出备份的时间（只存本机，不进备份文件） */
+  const LS_BACKUP = 'wupin-last-backup';
+  const BACKUP_WARN_DAYS = 14;
+  function lastBackupAt(){
+    try{ const v = Number(localStorage.getItem(LS_BACKUP)); return v > 0 ? v : 0; }catch(e){ return 0; }
+  }
+  function markBackup(){
+    try{ localStorage.setItem(LS_BACKUP, String(Date.now())); }catch(e){}
+    /* 当前页显示了备份提醒，导出成功后立刻刷掉 */
+    if(S.route.n === 'wall' || S.route.n === 'me' || S.route.n === 'alerts') render();
+  }
+  function backupDays(){ const t = lastBackupAt(); return t ? Math.floor((Date.now() - t) / 86400000) : -1; }
+  /* 返回 null 或 { txt, lv }，lv: '' = 提醒，'hi' = 要紧 */
+  function backupAlert(){
+    if(!S.items.length && !S.photos.length && !S.places.length) return null;
+    const t = lastBackupAt();
+    if(!t) return { txt: '还没导出过备份，手机清了缓存就找不回来了', lv: 'hi' };
+    const days = backupDays();
+    if(days < BACKUP_WARN_DAYS) return null;
+    return { txt: '上次导出是 ' + fmtDate(t) + '，已经 ' + days + ' 天', lv: days >= 30 ? 'hi' : '' };
+  }
   function esc(s){
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
   let toastTimer = null;
   let searchTimer = null;
+  let itemSearchTimer = null;
   function hideToast(){
     clearTimeout(toastTimer);
     const t = $('#toast');
@@ -582,17 +724,114 @@
       || /quota/i.test(String(err.message || '')));
   }
 
+  /* ============ 分类 / 状态 配置 ============ */
+  const CFG_ID = 'cfg';
+  const DEF_CATS = ['数码电子','衣物配饰','书籍音像','收藏纪念','工具器材','厨房用品','运动户外','证件文件','家居日用','其他'];
+  const DEF_STATS = [
+    { id:'in-use', name:'使用中', on:1, hist:0, sys:1 },
+    { id:'stored', name:'已收纳', on:1, hist:0, sys:1 },
+    { id:'lent',   name:'已借出', on:1, hist:0, sys:1 },
+    { id:'lost',   name:'丢失',   on:1, hist:0, sys:1 },
+    { id:'drop',   name:'待丢弃', on:1, hist:0, sys:1 },
+    { id:'sold',   name:'已出售', on:1, hist:1, sys:1 },
+    { id:'gift',   name:'已赠送', on:1, hist:1, sys:1 },
+    { id:'gone',   name:'已丢弃', on:1, hist:1, sys:1 }
+  ];
+  const CONDS = ['全新','几乎全新','良品','可用','需维修'];
+  const CURRS = ['CNY','USD','HKD','EUR','JPY','GBP'];
+  function defaultCfg(){
+    return {
+      id: CFG_ID,
+      cats: DEF_CATS.map((n, i) => ({ id: 'c' + i, name: n, on: 1, sys: 1 })),
+      stats: DEF_STATS.map(s => Object.assign({}, s))
+    };
+  }
+  const cfg = () => S.cfg || (S.cfg = defaultCfg());
+  const catAll = () => cfg().cats;
+  const statAll = () => cfg().stats;
+  // 已启用的分类名（物品身上存着的值即使被关掉也要能显示）
+  function catOptions(cur){
+    const list = catAll().filter(c => c.on).map(c => c.name);
+    if(cur && list.indexOf(cur) < 0) list.push(cur);
+    return list;
+  }
+  function statName(it){
+    const s = statAll().find(x => x.id === it.status);
+    if(s) return s.name;
+    return it.status || '使用中';
+  }
+  function statusOptions(hist, cur){
+    let list = statAll().filter(s => Boolean(s.hist) === Boolean(hist) && s.on);
+    if(cur && !list.some(s => s.id === cur)){
+      const s2 = statAll().find(s => s.id === cur);
+      if(s2 && Boolean(s2.hist) === Boolean(hist)) list = list.concat([s2]);
+    }
+    if(!list.length) list = statAll().filter(s => Boolean(s.hist) === Boolean(hist));
+    if(!list.length) list = statAll();
+    return list;
+  }
+  function saveCfg(){
+    S.cfg = cfg();
+    return dbPut('meta', S.cfg);
+  }
+
   /* ============ 数据操作 ============ */
   async function loadAll(){
-    const [places, photos, items, thumbs] = await Promise.all([
-      dbAll('places'), dbAll('photos'), dbAll('items'), dbAll('thumbs')
+    const [places, photos, items, thumbs, cfgRec] = await Promise.all([
+      dbAll('places'), dbAll('photos'), dbAll('items'), dbAll('thumbs'), dbGet('meta', CFG_ID)
     ]);
     S.places = places;
     S.photos = photos;
     S.items = items;
+    S.cfg = cfgRec || defaultCfg();
+    if(!cfgRec) dbPut('meta', S.cfg).catch(() => {});
     S.thumbs.forEach(url => URL.revokeObjectURL(url));
     S.thumbs.clear();
     thumbs.forEach(t => S.thumbs.set(t.id, URL.createObjectURL(t.blob)));
+  }
+
+  /* ============ 物品字段小工具 ============ */
+  const itemQty = it => {
+    const n = Number(it.qty);
+    return (isFinite(n) && n > 0) ? n : 1;
+  };
+  const moneyOf = it => {
+    const raw = (it.total !== undefined && it.total !== null && it.total !== '') ? it.total : it.price;
+    const n = Number(raw);
+    return isFinite(n) && n > 0 ? n : 0;
+  };
+  const curOf = it => it.cur || 'CNY';
+  const CUR_SIGN = { CNY: '¥', USD: '$', HKD: 'HK$', EUR: '€', JPY: 'JP¥', GBP: '£' };
+  function fmtMoney(n){
+    const v = Math.round(n * 100) / 100;
+    return v.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  }
+  function dateStr(v){
+    if(!v) return '';
+    const d = new Date(v);
+    if(isNaN(d.getTime())) return String(v);
+    return (d.getMonth() + 1) + '/' + d.getDate()
+      + (d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : '');
+  }
+  function daysLeft(v){
+    if(!v) return null;
+    const t = new Date(v).getTime();
+    if(isNaN(t)) return null;
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const end = new Date(t); end.setHours(0, 0, 0, 0);
+    return Math.round((end - d) / 86400000);
+  }
+  // 需要关注：保修/失效临期或过期、要丢、丢了、待归位
+  function itemAlerts(it){
+    const out = [];
+    const w = daysLeft(it.warrantyAt);
+    if(w !== null && w <= 30) out.push({ lv: w < 0 ? 'hi' : '', txt: w < 0 ? '保修已过期 ' + (-w) + ' 天' : '保修还剩 ' + w + ' 天' });
+    const e = daysLeft(it.expireAt);
+    if(e !== null && e <= 30) out.push({ lv: e < 0 ? 'hi' : '', txt: e < 0 ? '已失效 ' + (-e) + ' 天' : '还有 ' + e + ' 天失效' });
+    if(it.status === 'drop') out.push({ lv: '', txt: '待丢弃' });
+    if(it.status === 'lost') out.push({ lv: 'hi', txt: '标记为丢失' });
+    if(!it.placeId && !out.length) out.push({ lv: '', txt: '还没记位置' });
+    return out;
   }
   const itemsOfPlace = pid => S.items.filter(i => i.placeId === pid);
   const itemsOfPhoto = fid => S.items.filter(i => i.photoId === fid);
@@ -869,8 +1108,11 @@
 
   /* ============ 视图 ============ */
   function setTabs(active){
-    $('#tabWall').classList.toggle('on', active === 'wall');
-    $('#tabMe').classList.toggle('on', active === 'me');
+    const map = { wall: 'tabWall', items: 'tabItems', places: 'tabPlaces', me: 'tabMe' };
+    Object.keys(map).forEach(k => {
+      const el = document.getElementById(map[k]);
+      if(el) el.classList.toggle('on', k === active);
+    });
   }
   function go(route, keep){
     S.route = route;
@@ -912,29 +1154,119 @@
       </button>`;
   }
 
-  function viewWall(){
+  /* 位置按「层级优先」展开成扁平行（概览页：默认只看根位置，点了才展开子位置） */
+  function placeTreeRows(max){
+    const out = [];
+    const walk = (pid, depth) => {
+      const p = placeById(pid);
+      if(!p) return;
+      const kids = childPlacesOf(pid).slice().sort(byName);
+      const open = kids.length > 0 && !!S.hpop[pid];
+      out.push({ p: p, depth: depth, hasKids: kids.length > 0, open: open });
+      if(open) kids.forEach(k => walk(k.id, depth + 1));
+    };
+    S.places.filter(p => !p.parentId).sort(byName).forEach(p => walk(p.id, 0));
+    return max ? out.slice(0, max) : out;
+  }
+
+  function viewHome(){
     setTabs('wall');
-    $('#topSub').textContent = '拍一张照片，记住东西放在哪';
+    $('#topSub').textContent = '让每件物品都有迹可循';
     const places = S.places.filter(p => !p.parentId).sort((a, b) => b.ts - a.ts);
-    const allPicItems = itemsWithPics();
-    const withPics = allPicItems.slice(0, 12);
+    const treeRows = placeTreeRows();
+    const withPics = itemsWithPics().slice(0, 12);
+    const catKinds = new Set(S.items.filter(i => !i.status || !statAll().find(s => s.id === i.status && s.hist)).map(i => i.cat || '未分类')).size;
+    const alerts = [];
+    S.items.forEach(it => itemAlerts(it).forEach(a => alerts.push({ it, lv: a.lv, txt: a.txt })));
+    const vals = {};
+    S.items.forEach(it => {
+      const v = moneyOf(it);
+      if(v) { const c = curOf(it); vals[c] = (vals[c] || 0) + v; }
+    });
+    const valKeys = Object.keys(vals);
+    const bAlert = backupAlert();
+    const alertTotal = alerts.length + (bAlert ? 1 : 0);
+    const topAlerts = alerts.slice(0, bAlert ? 2 : 3);
+
     main.innerHTML = `
       <div class="searchbar">
         <span class="ico">🔍</span>
-        <input id="q" inputmode="search" enterkeyhint="search" placeholder="搜物品，例如：护照" value="${esc(S.q)}" />
+        <input id="q" inputmode="search" enterkeyhint="search" placeholder="搜索物品、品牌、型号" value="${esc(S.q)}" />
         <button class="clear" id="qClear" style="${S.q ? '' : 'display:none'}">清除</button>
       </div>
       <div id="results" style="display:none"></div>
       <div id="homeBody">
-        ${places.length ? `<div class="grid">${places.map(placeCard).join('')}</div>` : (S.items.length ? '' : `
-          <div class="empty">
-            <div class="big">🗄</div>
-            <h3>还没有记录任何位置</h3>
-            <p>点下面的「＋ 添加」，<br/>给抽屉、柜子拍一张照片，<br/>再点照片上的位置标上物品名。<br/><br/>衣服这类东西不用记位置，<br/>直接「记一件物品」，拍它的全貌就行。</p>
-          </div>`)}
-        ${S.items.length ? `<div class="section-title"><span>物品 · ${S.items.length}</span>
-          <button class="more" data-act="open-items" data-id="all">全部 ›</button></div>` : ''}
-        ${withPics.length ? `<div class="hscroll">${withPics.map(it => {
+        <div class="section-title"><span>我的物品</span></div>
+        <div class="kpis">
+          <div class="kpi"><b>${catKinds}</b><span>物品种类</span></div>
+          <div class="kpi"><b>${S.items.length}</b><span>物品总数</span></div>
+          <div class="kpi"><b>${S.places.length}</b><span>收纳位置</span></div>
+        </div>
+
+        <div class="section-title"><span>需要关注</span>
+          ${alertTotal ? `<button class="more" data-act="open-alerts">查看全部 ${alertTotal} ›</button>` : ''}
+        </div>
+        ${(bAlert || topAlerts.length) ? `<div class="list alist">
+          ${bAlert ? `<button class="row" data-act="export">
+            <span class="ico">💾</span>
+            <span class="t">该导出备份了<small>${esc(bAlert.txt)}</small></span>
+            <span class="alv ${bAlert.lv}">去导出</span>
+          </button>` : ''}
+          ${topAlerts.map(a => {
+            const pl = a.it.placeId ? placeById(a.it.placeId) : null;
+            return `<button class="row" data-act="open-item" data-id="${a.it.id}">
+              <span class="ico">${a.lv === 'hi' ? '⚠️' : '🔔'}</span>
+              <span class="t">${esc(a.it.name)}<small>${esc(pl ? pathText(pl.id) : '暂不归置')}</small></span>
+              <span class="alv ${a.lv}">${esc(a.txt)}</span>
+            </button>`;
+          }).join('')}
+        </div>` : `<div class="list alist"><div class="row">
+            <span class="ico">✅</span>
+            <span class="t">目前没有需要处理的事项<small>保修、失效日期快到时会在这里提醒</small></span>
+          </div></div>`}
+
+        <div class="section-title">快捷操作</div>
+        <div class="qops">
+          <button class="qop" data-act="new-item"><span class="qi">➕</span>添加物品</button>
+          <button class="qop" data-act="new-place"><span class="qi">🏠</span>添加位置</button>
+          <button class="qop" data-act="go-cats"><span class="qi">🏷️</span>分类管理</button>
+          <button class="qop" data-act="go-stats"><span class="qi">🚩</span>状态管理</button>
+        </div>
+
+        <div class="section-title">估算价值</div>
+        <div class="vsum">
+          ${valKeys.length
+            ? valKeys.map(c => `<div class="vline"><span>${esc(c)}</span><b>${CUR_SIGN[c] || ''}${fmtMoney(vals[c])}</b></div>`).join('')
+            : `<div class="vline"><span>还没有填写价格</span><b>—</b></div>
+               <p class="fhint">在物品详情的「购买与保修」里填单价或总价，这里会按币种分别累计。</p>`}
+        </div>
+
+        ${treeRows.length ? `<div class="section-title"><span>收纳位置 · ${S.places.length}</span>
+          <button class="more" data-act="go-places">管理全部 ›</button></div>
+          <div class="ptree">${treeRows.slice(0, 8).map(r => {
+            const st = placeStats(r.p.id);
+            const ph = photosOfPlace(r.p.id);
+            const th = ph.length ? S.thumbs.get(ph[0].id) : '';
+            return `<div class="plrow${r.depth ? ' kid' : ''}" style="padding-left:2px">
+              ${r.depth ? `<span class="gi" style="width:${r.depth * 16}px"></span>` : ''}
+              ${r.hasKids
+                ? `<button class="car${r.open ? ' on' : ''}" data-act="home-pop" data-id="${r.p.id}">${r.open ? '▾' : '▸'}</button>`
+                : `<span class="car ph">▸</span>`}
+              <button class="thumb" data-act="open-place" data-id="${r.p.id}" ${th ? `style="background-image:url('${th}')"` : ''}>${th ? '' : '🗄'}</button>
+              <button class="pmain" data-act="open-place" data-id="${r.p.id}">
+                <div class="nm">${esc(r.p.name)}</div>
+                <div class="sub">${placeSubText(st)}</div>
+              </button>
+              <span class="dots">›</span>
+            </div>`;
+          }).join('')}
+          ${treeRows.length > 8 ? `<div class="plrow"><span class="car ph">▸</span>
+            <button class="pmain" data-act="go-places"><div class="nm lo">还有 ${treeRows.length - 8} 个位置，去位置页看 ›</div></button></div>` : ''}
+          </div>` : ''}
+
+        ${withPics.length ? `<div class="section-title"><span>最近拍的物品 · ${S.items.length}</span>
+          <button class="more" data-act="open-items" data-id="all">全部 ›</button></div>
+          <div class="hscroll">${withPics.map(it => {
             const pic = coverOf(it);
             const th = pic ? S.thumbs.get(pic.id) : '';
             const n = picCount(it.id);
@@ -944,11 +1276,33 @@
               ${n > 1 ? `<span class="cnt">${n}</span>` : ''}
             </button>`;
           }).join('')}</div>` : ''}
+
+        ${!places.length && !S.items.length ? `
+          <div class="empty">
+            <div class="big">🗄</div>
+            <h3>还没有记录任何东西</h3>
+            <p>点「添加位置」给抽屉、柜子拍一张照片，<br/>再点照片上的位置标上物品名。<br/><br/>衣服这类东西不用记位置，<br/>直接「添加物品」拍它的全貌就行。</p>
+          </div>` : ''}
+
         <p class="hint">照片只存在这台设备的浏览器里，不会上传。<br/>清理浏览器数据会丢失，记得在「我的」里导出备份。</p>
       </div>`;
     wireSearch();
     if(S.q) paintResults();
   }
+
+  /* 搜索：把一件物品所有可搜的字段拼成一串，多词同时命中才算匹配 */
+  function itemHay(it){
+    const parts = [it.name || '', it.cat || '', statName(it), it.brand || '', it.model || '',
+      it.color || '', it.spec || '', it.sn || '', it.note || '', it.cond || ''];
+    if(it.tags && it.tags.length) parts.push(it.tags.join(' '));
+    if(it.placeId){ const p = placeById(it.placeId); if(p) parts.push(pathText(p.id)); }
+    return parts.join(' ').toLowerCase();
+  }
+  const parseTerms = q => String(q || '').trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean);
+  const matchItem = (it, terms) => {
+    const hay = itemHay(it);
+    return terms.every(t => hay.includes(t));
+  };
 
   function wireSearch(){
     const input = $('#q');
@@ -974,13 +1328,7 @@
     rb.style.display = '';
 
     const terms = S.q.trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean);
-    const hayOf = it => {
-      const parts = [it.name || ''];
-      if(it.tags && it.tags.length) parts.push(it.tags.join(' '));
-      if(it.placeId){ const p = placeById(it.placeId); if(p) parts.push(pathText(p.id)); }
-      return parts.join(' ').toLowerCase();
-    };
-    const hitItems = S.items.filter(i => terms.every(t => hayOf(i).includes(t)))
+    const hitItems = S.items.filter(i => terms.every(t => itemHay(i).includes(t)))
       .sort((a, b) => b.ts - a.ts);
     const hitPlaces = S.places.filter(p => terms.every(t => p.name.toLowerCase().includes(t)));
 
@@ -1002,15 +1350,16 @@
         return `
           <button class="pcard" style="display:flex; align-items:center; gap:12px; padding:8px; width:100%; margin-bottom:8px; text-align:left;"
                   data-act="open-item" data-id="${it.id}">
-            <div style="width:84px; height:84px; flex:0 0 84px; border-radius:11px; background:#eef1f5 center/cover no-repeat;
-                        ${th ? `background-image:url('${th}')` : ''}"></div>
+            <div style="width:84px; height:84px; flex:0 0 84px; border-radius:11px; background:#eef1f5 center/cover no-repeat; position:relative; overflow:hidden;
+                        ${th ? `background-image:url('${th}')` : ''}">${(!pic && ph) ? '<span style="position:absolute; left:0; right:0; bottom:0; background:rgba(17,20,24,.55); color:#fff; font-size:10px; line-height:15px; text-align:center;">位置图</span>' : ''}</div>
             <div style="flex:1; min-width:0">
               <div class="pname" style="font-size:15px">${esc(it.name)}</div>
               <div class="pcount" style="font-size:12.5px; color:var(--sub); margin-top:3px">
-                ${esc(place ? pathText(place.id) : '还没记位置')} · ${fmtDate(it.ts)}
+                ${esc(place ? pathText(place.id) : '暂不归置')}${it.cat ? ' · ' + esc(it.cat) : ''} · ${esc(statName(it))}
               </div>
               <div style="font-size:11.5px; color:var(--brand); margin-top:5px">
-                ${pic ? '全貌图 ' + pics.length + ' 张 · 点开看大图' : '还没有全貌图，点开补一张'} →
+                ${pic ? '全貌图 ' + pics.length + ' 张 · 点开看全貌'
+                  : (ph ? '没有全貌图 · 点开跳到这张位置图并高亮' : '还没有全貌图，点开补一张')} →
               </div>
             </div>
           </button>`;
@@ -1190,22 +1539,48 @@
   function viewItem(itemId){
     const it = itemById(itemId);
     if(!it) return go({ n: 'wall' });
-    setTabs('wall');
-    $('#topSub').textContent = '物品';
+    setTabs('items');
+    $('#topSub').textContent = '物品详情';
     const pics = itemPics(itemId);
     const cover = coverOf(it);
     const place = it.placeId ? placeById(it.placeId) : null;
     // 有没有真正标在某张照片上（只有图上点位才需要走“看图”那条路）
     const anchored = Boolean(it.photoId && photoById(it.photoId));
+    const hist = statusOptions(1, it.status);
+    const isHist = hist.some(s => s.id === it.status);
+    const curStats = statusOptions(0, it.status);
+
+    const rows = [];
+    const addRow = (k, v) => {
+      if(v === undefined || v === null) return;
+      const s = String(v).trim();
+      if(s) rows.push([k, s]);
+    };
+    addRow('分类', it.cat);
+    addRow('数量', itemQty(it) + (it.unit || '件'));
+    addRow('成色', it.cond);
+    addRow('品牌', it.brand);
+    addRow('型号', it.model);
+    addRow('颜色', it.color);
+    addRow('规格', it.spec);
+    addRow('序列号', it.sn);
+    if(it.price) addRow('单价', (CUR_SIGN[curOf(it)] || '') + fmtMoney(Number(it.price)) + ' ' + curOf(it));
+    if(it.total) addRow('总价', (CUR_SIGN[curOf(it)] || '') + fmtMoney(Number(it.total)) + ' ' + curOf(it));
+    addRow('购买日期', dateStr(it.buyAt));
+    addRow('开封日期', dateStr(it.openAt));
+    addRow('失效日期', dateStr(it.expireAt));
+    addRow('保修截止', dateStr(it.warrantyAt));
+    const al = itemAlerts(it);
 
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="${it.photoId ? 'open-photo' : 'go-wall'}" data-id="${it.photoId || ''}">‹</button>
+        <button class="back" data-act="${anchored ? 'open-photo' : 'go-wall'}" data-id="${it.photoId || ''}">‹</button>
         <div class="title">${esc(it.name)}</div>
-        <button class="act" data-act="rename-item" data-id="${it.id}">改名</button>
+        <button class="act" data-act="edit-item" data-id="${it.id}">编辑</button>
         <button class="act danger" data-act="del-item" data-id="${it.id}">删除</button>
       </div>
-
+      ${al.length ? `<div class="list" style="margin-bottom:12px">${al.map(a => `<div class="row" style="padding:10px 14px">
+        <span class="ico">${a.lv === 'hi' ? '⚠️' : '🔔'}</span><span class="t">${esc(a.txt)}</span></div>`).join('')}</div>` : ''}
       <div class="section-title">
         <span>${pics.length ? '全貌图 · ' + pics.length + ' 张' : '全貌图'}</span>
         <button class="more" data-act="claim-pics" data-id="${it.id}">＋ 挑图</button>
@@ -1227,30 +1602,47 @@
         ? `<p class="hint" style="margin:2px 2px 0; text-align:left">从相册选的时候可以一次勾好几张。点图看大图，能设为封面或删掉那一张。</p>`
         : `<div class="tipline">一格格的东西也能合成一条记录——比如「春季裤子」，把几条裤子各拍一张传进来。</div>`}
 
-      <div class="section-title">放在哪</div>
-      <div class="list">
-        ${anchored ? `<button class="row" data-act="locate-item" data-id="${it.id}">
-            <span class="ico">📍</span>
-            <span class="t">${esc(place ? pathText(place.id) : '照片上的点位')}<small>点开看它在照片上的位置</small></span>
-            <span class="arrow">›</span>
-          </button>`
-        : place ? `<button class="row" data-act="open-place" data-id="${place.id}" data-hi="${it.id}">
-            <span class="ico">📍</span>
-            <span class="t">${esc(pathText(place.id))}<small>点开回到这个容器</small></span>
-            <span class="arrow">›</span>
-          </button>`
-        : `<button class="row" data-act="locate-item" data-id="${it.id}">
-            <span class="ico">📍</span>
-            <span class="t">还没记位置<small>先选一个容器，或者衣服这类东西不记位置也能用</small></span>
-            <span class="arrow">›</span>
-          </button>`}
+      <div class="section-title"><span>状态</span>
+        <button class="more" data-act="item-hist" data-id="${it.id}">${isHist ? '移回当前' : '卖掉 / 送人 / 丢弃'}</button>
       </div>
+      <div class="chips">
+        ${(isHist ? hist : curStats).map(s => `<button class="chip ${s.id === it.status ? 'on' : ''}"
+            data-act="set-status" data-id="${it.id}" data-status="${s.id}">${esc(s.name)}</button>`).join('')}
+      </div>
+
+      <div class="section-title"><span>放在哪</span></div>
+      <div class="list">
+        <button class="row" data-act="change-place" data-id="${it.id}">
+          <span class="ico">${place ? '📍' : '📥'}</span>
+          <span class="t">${esc(place ? pathText(place.id) : '待归位')}<small>点这里换个位置</small></span>
+          <span class="arrow">›</span>
+        </button>
+        ${anchored ? `<button class="row" data-act="locate-item" data-id="${it.id}">
+          <span class="ico">🖼</span>
+          <span class="t">看图上的标记<small>点开看它在这张照片里的位置</small></span>
+          <span class="arrow">›</span>
+        </button>` : ''}
+        ${place ? `<button class="row" data-act="open-place" data-id="${place.id}" data-hi="${it.id}">
+          <span class="ico">🗄</span>
+          <span class="t">打开这个位置<small>看看同一层还放了什么</small></span>
+          <span class="arrow">›</span>
+        </button>` : ''}
+      </div>
+
+      ${rows.length ? `<div class="section-title"><span>资料</span>
+        <button class="more" data-act="edit-item" data-id="${it.id}">编辑</button></div>
+        <div class="props">${rows.map(r => `<div class="prow2"><span class="k">${esc(r[0])}</span><span class="v">${esc(r[1])}</span></div>`).join('')}</div>` : ''}
+
+      ${it.note ? `<div class="section-title">备注</div>
+        <div class="props"><div class="prow2"><span class="v" style="white-space:pre-wrap">${esc(it.note)}</span></div></div>` : ''}
+
       <div class="section-title">标签</div>
       <div class="chips">
         ${(it.tags || []).map(t => `<button class="chip" data-act="edit-tags" data-id="${it.id}">${esc(t)}</button>`).join('')}
         <button class="chip" data-act="edit-tags" data-id="${it.id}">＋ 加标签</button>
       </div>
 
+      ${rows.length ? '' : `<p class="hint" style="text-align:left">想让记录更完整？点「编辑」补上品牌、型号、价格、保修日期，首页的估值和到期提醒就出来了。</p>`}
       <p class="hint">全貌图只属于这件物品，不会混进位置照片里。正面、背面、细节都可以各拍一张。</p>
     `;
   }
@@ -1258,12 +1650,9 @@
   /* 全部物品：衣服多了以后的主要浏览入口 */
   function viewItems(filter){
     const f = filter || 'all';
-    setTabs('wall');
+    setTabs('items');
     $('#topSub').textContent = '物品总览';
     const all = S.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    const list = f === 'pic' ? all.filter(i => picCount(i.id) > 0)
-      : f === 'noplace' ? all.filter(i => !i.placeId)
-      : all;
     const tab = (v, label, n) => `<button class="chip ${f === v ? 'on' : ''}" data-act="open-items" data-id="${v}">${label}${n === undefined ? '' : ' ' + n}</button>`;
 
     main.innerHTML = `
@@ -1272,18 +1661,58 @@
         <div class="title">全部物品</div>
         <button class="act" data-act="new-item">新增</button>
       </div>
+      <div class="searchbar" style="margin:0 0 10px">
+        <span class="ico">🔍</span>
+        <input id="iq" inputmode="search" enterkeyhint="search" placeholder="搜物品、品牌、型号、标签" value="${esc(S.iq)}" />
+        <button class="clear" id="iqClear" style="${S.iq ? '' : 'display:none'}">清除</button>
+      </div>
       <div class="chips">
         ${tab('all', '全部', all.length)}
         ${tab('pic', '有全貌图')}
         ${tab('noplace', '没记位置')}
       </div>
-      ${list.length ? `<div class="igrid" style="margin-top:12px">${list.map(itemCard).join('')}</div>`
-        : `<div class="empty">
-            <div class="big">👕</div>
-            <h3>这里还是空的</h3>
-            <p>点右上「新增」，或者底部「＋ 添加」→「记一件物品」。<br/>衣服这类东西不用先有位置，拍全貌就行。</p>
-          </div>`}
+      <div id="ilist"></div>
     `;
+    wireItemSearch();
+    paintItems();
+  }
+
+  function wireItemSearch(){
+    const input = $('#iq'), clearBtn = $('#iqClear');
+    if(!input) return;
+    input.addEventListener('input', () => {
+      S.iq = input.value;
+      clearBtn.style.display = S.iq ? '' : 'none';
+      clearTimeout(itemSearchTimer);
+      /* 只重绘列表，不动输入框，否则每敲一个字都会丢焦点 */
+      itemSearchTimer = setTimeout(paintItems, 120);
+    });
+    clearBtn.addEventListener('click', () => {
+      S.iq = ''; input.value = ''; clearBtn.style.display = 'none'; paintItems(); input.focus();
+    });
+  }
+
+  function paintItems(){
+    const box = $('#ilist');
+    if(!box) return;
+    const f = (S.route.n === 'items' && S.route.filter) || 'all';
+    const terms = parseTerms(S.iq);
+    let list = S.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if(f === 'pic') list = list.filter(i => picCount(i.id) > 0);
+    else if(f === 'noplace') list = list.filter(i => !i.placeId);
+    if(terms.length) list = list.filter(it => matchItem(it, terms));
+
+    if(list.length){
+      box.innerHTML = `<div class="igrid" style="margin-top:12px">${list.map(itemCard).join('')}</div>`;
+      return;
+    }
+    if(terms.length){
+      box.innerHTML = `<div class="empty"><div class="big">🕵️</div><h3>没找到「${esc(S.iq.trim())}」</h3>
+        <p>换个别名试试；也可以回概览页搜，那里连位置一起搜。</p></div>`;
+      return;
+    }
+    box.innerHTML = `<div class="empty"><div class="big">👕</div><h3>这里还是空的</h3>
+      <p>点右上「新增」，或者概览页「添加物品」。<br/>衣服这类东西不用先有位置，拍全貌就行。</p></div>`;
   }
 
   function itemCard(it){
@@ -1294,10 +1723,10 @@
     const place = it.placeId ? placeById(it.placeId) : null;
     return `<button class="icard" data-act="open-item" data-id="${it.id}">
       <div class="im" ${th ? `style="background-image:url('${th}')"` : ''}>${th ? '' : '📦'}</div>
-      ${n > 1 ? `<span class="cnt">${n}</span>` : ''}
+      ${n > 1 ? `<span class="cnt">${n}</span>` : (!n && prev ? `<span class="cnt">图上</span>` : '')}
       <div class="meta">
         <div class="nm">${esc(it.name)}</div>
-        <div class="sub">${esc(place ? pathText(place.id) : '没记位置')}</div>
+        <div class="sub">${esc(place ? pathText(place.id) : '待归位')}${it.cat ? ' · ' + esc(it.cat) : ''}</div>
       </div>
     </button>`;
   }
@@ -1312,21 +1741,6 @@
     if(!name) return;
     const p = await createPlace(name);
     go({ n: 'place', id: p.id });
-  }
-
-  async function newItemFlow(){
-    const name = await askText({
-      title: '记一件物品',
-      desc: '衣服、包、鞋这类有固定样子的东西，不用先有位置——拍它自己的全貌就行。',
-      placeholder: '例如：黑色卫衣 / 登山杖',
-      okText: '创建'
-    });
-    if(!name) return;
-    const it = { id: uid(), name, photoId: null, placeId: null, x: 0, y: 0, ts: Date.now() };
-    await dbPut('items', it);
-    S.items.push(it);
-    go({ n: 'item', id: it.id });
-    toast('点「拍全貌图」给它拍一张');
   }
 
   /* 全屏看大图 */
@@ -1466,7 +1880,7 @@
         <button class="btn sm" data-act="replace-photo" data-id="${ph.id}">🔄 换图</button>
       </div>
       <div class="tipline" id="markTip" style="display:none"></div>
-      <p class="hint" id="baseTip" style="margin:10px 2px 0;">点「标记」或「子容器」，再在照片上轻点或按住拖框。</p>
+      <p class="hint" id="baseTip" style="margin:10px 2px 0;">点标记看物品详情；在空白处点「标记」或「子容器」再轻点、按住拖框。想换位置、改名或删标记，先点右上「调整」。</p>
       <div class="tipline" id="editTip" style="display:${S.editing ? '' : 'none'}">拖动红点或框调整位置；点它可以重命名、换位置或删除。</div>
     `;
 
@@ -1647,7 +2061,8 @@
     const np = picCount(it.id);
     const act = await askChoice('「' + it.name + '」', '位置：' + (place ? pathText(it.placeId) : '—')
       + (np ? ' · ' + np + ' 张全貌图' : ''), [
-      { label: np ? '看全貌图' : '加全貌图', value: np ? 'detail' : 'addpic' },
+      { label: np ? '看全貌图' : '加全貌图', value: np ? 'gallery' : 'addpic' },
+      { label: '物品详情', value: 'detail' },
       { label: '换个位置', value: 'move' },
       { label: '重命名', value: 'rename' },
       { label: '删除标记', value: 'del' }
@@ -1655,6 +2070,10 @@
     if(!act) return;
     if(act === 'detail'){
       go({ n: 'item', id: it.id });
+      return;
+    }
+    if(act === 'gallery'){
+      await openGallery(it.id);
       return;
     }
     if(act === 'addpic'){
@@ -1766,10 +2185,12 @@
       return;
     }
 
-    // 2) 点到红点 → 操作菜单
+    // 2) 点到红点 → 平时直接进物品详情；「调整」模式下才弹操作菜单
     if(dotEl){
       const it = S.items.find(i => i.id === dotEl.dataset.id);
-      if(it) await dotMenu(it);
+      if(!it) return;
+      if(!S.editing) return go({ n: 'item', id: it.id });
+      await dotMenu(it);
       return;
     }
 
@@ -2051,23 +2472,35 @@
     $('#topSub').textContent = '本机存储与备份';
     const photoCount = S.photos.length;
     const bytes = S.photos.reduce((s, p) => s + (p.size || 0), 0);
+    const bd = backupDays();
+    const backupSub = (bd < 0
+        ? '还没导出过'
+        : '上次导出 ' + fmtDate(lastBackupAt()) + '（' + (bd === 0 ? '今天' : bd + ' 天前') + '）')
+      + ' · 约 ' + fmtSize(bytes) + ' · 存到网盘或发给自己';
     main.innerHTML = `
-      <div style="height:12px"></div>
       <div class="kpis">
         <div class="kpi"><b>${S.places.length}</b><span>位置</span></div>
         <div class="kpi"><b>${photoCount}</b><span>照片</span></div>
         <div class="kpi"><b>${S.items.length}</b><span>标记</span></div>
       </div>
 
-      <div class="section-title">存储</div>
-      <div class="storage">
-        <div class="sline"><span>已用空间</span><b id="stUsed">读取中…</b></div>
-        <div class="meter" id="stMeter"><i id="stBar"></i></div>
-        <div class="sline"><span id="stQuotaTxt">可用配额</span><b id="stQuota">—</b></div>
-        <div class="sline" style="margin-top:12px"><span id="stEstLabel">约还能存</span><b id="stPhotos">—</b></div>
-        <div class="sline" style="margin-top:8px"><span>持久化</span><span class="pchip warn" id="stPersist">检查中…</span></div>
-        <button class="sbtn" data-act="persist" id="stPersistBtn" style="display:none">申请持久化存储</button>
-        <p class="stip" id="stTip" style="display:none"></p>
+      <div class="section-title">我的物品</div>
+      <div class="list">
+        <button class="row" data-act="go-cats">
+          <span class="ico">🏷️</span>
+          <span class="t">分类管理<small>${catAll().filter(c => c.on).length} 个启用 · 可以关掉不用的、自己新建</small></span>
+          <span class="arrow">›</span>
+        </button>
+        <button class="row" data-act="go-stats">
+          <span class="ico">🚩</span>
+          <span class="t">状态管理<small>当前状态 ${statAll().filter(s => !s.hist && s.on).length} 个 · 历史状态 ${statAll().filter(s => s.hist && s.on).length} 个</small></span>
+          <span class="arrow">›</span>
+        </button>
+        <button class="row" data-act="open-alerts">
+          <span class="ico">🔔</span>
+          <span class="t">需要关注<small>保修、失效、待丢弃、丢失、待归位</small></span>
+          <span class="arrow">›</span>
+        </button>
       </div>
 
       <div class="section-title">总览</div>
@@ -2077,13 +2510,23 @@
           <span class="t">树状总览<small>用文字看「位置 › 盒子 › 物品」的结构，可复制成纯文本</small></span>
           <span class="arrow">›</span>
         </button>
+        <button class="row" data-act="export-csv">
+          <span class="ico">📄</span>
+          <span class="t">导出 CSV<small>用 Excel / Numbers 打开，${S.items.length} 件物品带全部字段</small></span>
+          <span class="arrow">›</span>
+        </button>
+        <button class="row" data-act="open-report">
+          <span class="ico">🖨️</span>
+          <span class="t">物品报告<small>按位置分好的清单，可以直接打印或存成 PDF</small></span>
+          <span class="arrow">›</span>
+        </button>
       </div>
 
       <div class="section-title">备份</div>
       <div class="list">
         <button class="row" data-act="export">
           <span class="ico">📦</span>
-          <span class="t">导出备份<small>约 ${fmtSize(bytes)} · 生成一个 JSON 文件，存到网盘或发给自己</small></span>
+          <span class="t">导出备份<small>${bd >= BACKUP_WARN_DAYS ? '⚠️ ' : ''}${backupSub}</small></span>
           <span class="arrow">›</span>
         </button>
         <button class="row" data-act="import">
@@ -2100,31 +2543,591 @@
 
       <div class="section-title">怎么用</div>
       <div class="list" style="padding:14px 16px; display:block; font-size:13.5px; color:#3b4250; line-height:1.9">
-        1. 「＋ 记位置」建一个位置，比如「玄关抽屉」<br/>
-        2. 拍一张这个位置的照片（打开抽屉俯拍最清楚）<br/>
-        3. 进照片点「标记」：轻点打点，按住拖出一个框，写名字<br/>
+        1. 「添加物品」会一步步问：名称、分类、数量、放在哪、品牌价格保修——不想填的可以跳过<br/>
+        2. 位置建得越细越好找：家 › 书房 › 书柜 › 第二层<br/>
+        3. 「添加位置」建好抽屉柜子，拍一张照片，再点「标记」标上物品名<br/>
         4. 抽屉里有收纳盒：点「子容器」把盒子框出来，再点那个框进去接着记<br/>
-        5. 东西挪了位置：点「调整」直接拖；或点「换图」重拍，标记全保留<br/>
-        6. 换到别的容器：点那个标记 → 「换个位置」→ 选新位置再点一下<br/>
-        7. 衣服这类东西：底部「＋ 添加」→「记一件物品」，只拍它自己的全貌，不用先有位置<br/>
-        8. 点物品卡片能给一件东西放多张全貌图（相册可一次勾好几张）：一格子都是裤子，就合成「春季裤子」一条，几条裤子各拍一张<br/>
-        9. 点开大图可以设为封面（首页和搜索结果用它）或只删掉这一张<br/>
-        10. 搜索支持多个词，比如「黑色 卫衣」「厨房 电池」，位置名也参与匹配
+        5. 东西挪了位置：物品详情点「换个位置」，或者在照片里点「调整」直接拖<br/>
+        6. 卖掉、送人、丢掉：物品详情右上「卖掉 / 送人 / 丢弃」，会归到历史状态<br/>
+        7. 衣服这类东西：只拍它自己的全貌，位置可以先留「待归位」<br/>
+        8. 填了单价 / 总价，首页会按币种累计估算价值<br/>
+        9. 填了保修截止日、失效日期，快到期前 30 天会出现在「需要关注」<br/>
+        10. 搜东西可以搜名称、品牌、型号、序列号、备注、分类、位置
       </div>
       <p class="hint">所有照片存在本机浏览器的 IndexedDB 里，不上传、无账号。<br/>换手机或清理缓存前，先导出备份。</p>
+
+      <div class="section-title">存储</div>
+      <div class="storage">
+        <div class="sline"><span>已用空间</span><b id="stUsed">读取中…</b></div>
+        <div class="meter" id="stMeter"><i id="stBar"></i></div>
+        <div class="sline"><span id="stQuotaTxt">可用配额</span><b id="stQuota">—</b></div>
+        <div class="sline" style="margin-top:12px"><span id="stEstLabel">约还能存</span><b id="stPhotos">—</b></div>
+        <div class="sline" style="margin-top:8px"><span>持久化</span><span class="pchip warn" id="stPersist">检查中…</span></div>
+        <button class="sbtn" data-act="persist" id="stPersistBtn" style="display:none">申请持久化存储</button>
+        <p class="stip" id="stTip" style="display:none"></p>
+        <p class="stip">清理浏览器缓存、手机空间不足或卸载 App 时，这些数据可能被系统清掉——请定期「导出备份」。</p>
+      </div>
     `;
     paintStorage();
   }
 
   function render(){
     const r = S.route;
-    if(r.n === 'wall') viewWall();
+    if(r.n === 'wall') viewHome();
     else if(r.n === 'place') viewPlace(r.id);
     else if(r.n === 'photo') viewPhoto(r.id, r.focus);
     else if(r.n === 'item') viewItem(r.id);
     else if(r.n === 'items') viewItems(r.filter);
+    else if(r.n === 'places') viewPlaces();
     else if(r.n === 'tree') viewTree();
+    else if(r.n === 'form') viewForm();
+    else if(r.n === 'cats') viewCats();
+    else if(r.n === 'stats') viewStats();
+    else if(r.n === 'alerts') viewAlerts();
     else if(r.n === 'me') viewMe();
+  }
+
+  /* ============ 位置列表（树形） ============ */
+  function placeStats(pid){
+    let all = itemsOfPlace(pid).length;
+    childPlacesOf(pid).forEach(k => { all += itemsCountDeep(k.id); });
+    return { own: itemsOfPlace(pid).length, all, kids: childPlacesOf(pid).length };
+  }
+
+  function placeSubText(st){
+    return (st.own === st.all ? st.all + ' 件' : st.own + ' 件 · 共 ' + st.all + ' 件')
+      + (st.kids ? ' · ' + st.kids + ' 个子位置' : '');
+  }
+
+  function viewPlaces(){
+    setTabs('places');
+    $('#topSub').textContent = '按「家 › 房间 › 柜子 › 盒子」一层层放';
+    const rows = [];
+    const walk = (pid, depth) => {
+      const p = placeById(pid);
+      if(!p) return;
+      const kids = childPlacesOf(pid).slice().sort(byName);
+      const open = S.pop[pid] !== false;
+      rows.push({ p: p, depth: depth, open: open, hasKids: kids.length > 0 });
+      if(open) kids.forEach(k => walk(k.id, depth + 1));
+    };
+    S.places.filter(p => !p.parentId).sort(byName).forEach(p => walk(p.id, 0));
+    const loose = S.items.filter(it => !it.placeId).length;
+
+    main.innerHTML = `
+      <div class="bar">
+        <div class="title">收纳位置</div>
+        <button class="act" data-act="new-place">＋ 新建</button>
+      </div>
+      ${rows.length ? `<div class="ptree">${rows.map(r => {
+        const st = placeStats(r.p.id);
+        const photos = photosOfPlace(r.p.id);
+        const th = photos.length ? S.thumbs.get(photos[0].id) : '';
+        const pad = 2;
+        return `<div class="plrow${r.depth ? ' kid' : ''}" style="padding-left:${pad}px">
+          ${r.depth ? `<span class="gi" style="width:${r.depth * 16}px"></span>` : ''}
+          ${r.hasKids
+            ? `<button class="car${r.open ? ' on' : ''}" data-act="pop-toggle" data-id="${r.p.id}">${r.open ? '▾' : '▸'}</button>`
+            : `<span class="car ph">▸</span>`}
+          <button class="thumb" data-act="open-place" data-id="${r.p.id}"
+            ${th ? `style="background-image:url('${th}')"` : ''}>${th ? '' : '🗄'}</button>
+          <button class="pmain" data-act="open-place" data-id="${r.p.id}">
+            <div class="nm">${esc(r.p.name)}</div>
+            <div class="sub">${placeSubText(st)}${photos.length ? ' · ' + photos.length + ' 张图' : ''}</div>
+          </button>
+          <button class="dots" data-act="place-menu" data-id="${r.p.id}">⋯</button>
+        </div>`;
+      }).join('')}</div>` : `
+        <div class="empty">
+          <div class="big">🗄</div>
+          <h3>还没有收纳位置</h3>
+          <p>先建一个「主卧室」，再在它下面加「衣柜」，<br/>一层层分下去最好找。</p>
+        </div>`}
+      ${loose ? `<div class="section-title"><span>待归位</span>
+        <button class="more" data-act="open-items" data-id="noplace">全部 ${loose} 件 ›</button></div>
+        <div class="list"><button class="row" data-act="open-items" data-id="noplace">
+          <span class="ico">📥</span>
+          <span class="t">${loose} 件还没选位置<small>去物品详情点「换个位置」就能放进去</small></span>
+          <span class="arrow">›</span>
+        </button></div>` : ''}
+      <p class="hint">点 ⋯ 可以在这个位置添加物品、加下级位置、改名或删除。</p>
+    `;
+  }
+
+  function placeMenu(p){
+    const host = sheetHost();
+    host.innerHTML = `
+      <div class="sheet-bg"></div>
+      <div class="sheet">
+        <h3>${esc(p.name)}</h3>
+        <p class="desc">${esc(pathText(p.id))}</p>
+        <div class="list" style="box-shadow:none">
+          <button class="row" data-m="view"><span class="ico">🔎</span><span class="t">查看详情</span><span class="arrow">›</span></button>
+          <button class="row" data-m="additem"><span class="ico">➕</span><span class="t">此位置添加物品</span><span class="arrow">›</span></button>
+          <button class="row" data-m="child"><span class="ico">🗂</span><span class="t">新增下级位置</span><span class="arrow">›</span></button>
+          <button class="row" data-m="rename"><span class="ico">✏️</span><span class="t">编辑名称</span><span class="arrow">›</span></button>
+          <button class="row" data-m="del"><span class="ico">🗑</span><span class="t" style="color:var(--danger)">删除</span><span class="arrow">›</span></button>
+        </div>
+        <div class="btns" style="margin-top:12px"><button class="btn" data-m="cancel">取消</button></div>
+      </div>`;
+    host.classList.add('on');
+    const close = () => { host.classList.remove('on'); host.innerHTML = ''; };
+    host.querySelector('.sheet-bg').addEventListener('click', close);
+    host.querySelectorAll('[data-m]').forEach(b => {
+      b.addEventListener('click', async () => {
+        const m = b.dataset.m;
+        close();
+        if(m === 'view') return go({ n: 'place', id: p.id });
+        if(m === 'additem') return openForm({ place: p.id });
+        if(m === 'child'){
+          const name = await askText({ title: '新增下级位置', desc: '在「' + p.name + '」里面，比如「上格」「收纳盒 A」。', placeholder: '位置名称', okText: '创建' });
+          if(!name) return;
+          const np = await createPlace(name, { parentId: p.id });
+          S.pop[p.id] = true;
+          go({ n: 'place', id: np.id });
+          return;
+        }
+        if(m === 'rename'){
+          const name = await askText({ title: '修改名称', value: p.name, placeholder: '位置名称', okText: '保存' });
+          if(!name) return;
+          p.name = name;
+          await dbPut('places', p);
+          render();
+          return;
+        }
+        if(m === 'del'){
+          const n = photosOfPlace(p.id).length;
+          const ok = await askConfirm('删除「' + p.name + '」？',
+            '包含 ' + n + ' 张照片和 ' + itemsOfPlace(p.id).length + ' 个标记，删除后不可恢复。', '删除');
+          if(!ok) return;
+          await deletePlace(p.id);
+          toast('已删除');
+          go({ n: 'places' });
+        }
+      });
+    });
+  }
+
+  /* ============ 分类 / 状态管理 ============ */
+  function viewCats(){
+    setTabs('me');
+    $('#topSub').textContent = '物品分类';
+    const list = catAll();
+    const row = c => {
+      const n = S.items.filter(i => (i.cat || '未分类') === c.name).length;
+      return `<div class="mgrow">
+        <span class="mgico">🏷️</span>
+        <span class="mgt"><b>${esc(c.name)}</b><span>${c.sys ? '系统' : '自定义'} · ${n} 件</span></span>
+        <button class="sw${c.on ? ' on' : ''}" data-act="cat-toggle" data-id="${c.id}" aria-label="启用"></button>
+        ${c.sys ? '' : `<button class="mgdel" data-act="cat-del" data-id="${c.id}">✕</button>`}
+      </div>`;
+    };
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="go-me">‹</button>
+        <div class="title">分类管理</div>
+        <button class="act" data-act="cat-new">＋ 新建分类</button>
+      </div>
+      <div class="section-title">内置分类</div>
+      <div class="mglist">${list.filter(c => c.sys).map(row).join('')}</div>
+      ${list.filter(c => !c.sys).length ? `<div class="section-title">自定义分类</div>
+        <div class="mglist">${list.filter(c => !c.sys).map(row).join('')}</div>` : ''}
+      <p class="hint">关掉的分类不会再出现在选择列表里，已经归到该分类的物品不受影响。</p>
+    `;
+  }
+
+  function viewStats(){
+    setTabs('me');
+    $('#topSub').textContent = '物品状态';
+    const list = statAll();
+    const row = s => {
+      const n = S.items.filter(i => (i.status || 'in-use') === s.id).length;
+      return `<div class="mgrow">
+        <span class="mgico">🚩</span>
+        <span class="mgt"><b>${esc(s.name)}</b><span>${s.sys ? '系统' : '自定义'} · ${n} 件</span></span>
+        <button class="sw${s.on ? ' on' : ''}" data-act="stat-toggle" data-id="${s.id}" aria-label="启用"></button>
+        ${s.sys ? '' : `<button class="mgdel" data-act="stat-del" data-id="${s.id}">✕</button>`}
+      </div>`;
+    };
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="go-me">‹</button>
+        <div class="title">状态管理</div>
+        <button class="act" data-act="stat-new">＋ 新建状态</button>
+      </div>
+      <div class="section-title">当前状态</div>
+      <div class="mglist">${list.filter(s => !s.hist).map(row).join('')}</div>
+      <div class="section-title">历史状态</div>
+      <div class="mglist">${list.filter(s => s.hist).map(row).join('')}</div>
+      <p class="hint">「当前状态」是东西还在你手上的状态；卖掉、送人、扔掉这类归到「历史状态」。</p>
+    `;
+  }
+
+  /* ============ 需要关注 ============ */
+  function viewAlerts(){
+    setTabs('wall');
+    $('#topSub').textContent = '需要处理的事项';
+    const list = [];
+    S.items.forEach(it => itemAlerts(it).forEach(a => list.push({ it: it, lv: a.lv, txt: a.txt })));
+    const bAlert = backupAlert();
+    const total = list.length + (bAlert ? 1 : 0);
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="go-wall">‹</button>
+        <div class="title">需要关注 · ${total}</div>
+      </div>
+      ${total ? `<div class="list alist">
+        ${bAlert ? `<button class="row" data-act="export">
+          <span class="ico">💾</span>
+          <span class="t">该导出备份了<small>${esc(bAlert.txt)}</small></span>
+          <span class="alv ${bAlert.lv}">去导出</span>
+        </button>` : ''}
+        ${list.map(a => {
+        const pl = a.it.placeId ? placeById(a.it.placeId) : null;
+        return `<button class="row" data-act="open-item" data-id="${a.it.id}">
+          <span class="ico">${a.lv === 'hi' ? '⚠️' : '🔔'}</span>
+          <span class="t">${esc(a.it.name)}<small>${esc(pl ? pathText(pl.id) : '暂不归置')}</small></span>
+          <span class="alv ${a.lv}">${esc(a.txt)}</span>
+        </button>`;
+      }).join('')}</div>` : `<div class="empty"><div class="big">✅</div><h3>没有需要处理的事</h3>
+        <p>保修、失效日期快到 30 天时，会出现在这里。<br/>标记成「待丢弃」「丢失」的也会列出来。</p></div>`}
+    `;
+  }
+
+  /* ============ 物品表单（3 步） ============ */
+  function blankDraft(pre){
+    return Object.assign({
+      id: null, name: '', cat: '其他', qty: 1, unit: '件', cond: '', status: 'in-use', placeId: null,
+      brand: '', model: '', color: '', spec: '', sn: '',
+      price: '', total: '', cur: 'CNY', buyAt: '', openAt: '', expireAt: '', warrantyAt: '', note: ''
+    }, pre || {});
+  }
+  function openForm(opts){
+    const o = opts || {};
+    let draft;
+    if(o.id){
+      const it = itemById(o.id);
+      if(!it) return;
+      draft = blankDraft(it);
+    }else{
+      draft = blankDraft({ placeId: o.place || null, cat: '其他' });
+    }
+    S.form = { step: 1, draft: draft, editing: Boolean(o.id) };
+    go({ n: 'form' });
+  }
+
+  function viewForm(){
+    const F = S.form;
+    if(!F) return go({ n: 'wall' });
+    setTabs('items');
+    const d = F.draft;
+    $('#topSub').textContent = F.editing ? '编辑物品' : '添加物品';
+    const step = F.step;
+    const stepBar = `<div class="steps">
+      ${[1,2,3].map(i => `<i class="sbar${i <= step ? ' on' : ''}"></i>`).join('')}
+      <span class="stxt">${step}/3</span>
+    </div>`;
+
+    let body = '';
+    if(step === 1){
+      const cats = catOptions(d.cat);
+      body = `
+        <div class="fsec">
+          <h4>基本信息</h4>
+          <div class="fld">
+            <label>物品名称 *</label>
+            <input data-f="name" value="${esc(d.name)}" placeholder="例如：旅行相机" autocomplete="off" />
+          </div>
+          <div class="fld">
+            <label>分类</label>
+            <select data-f="cat">
+              ${cats.map(c => `<option value="${esc(c)}" ${c === d.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="frow">
+            <div class="fld"><label>数量 *</label>
+              <input data-f="qty" type="number" inputmode="decimal" min="0" step="1" value="${esc(String(itemQty(d)))}" /></div>
+            <div class="fld"><label>单位</label>
+              <input data-f="unit" value="${esc(d.unit || '件')}" placeholder="件" /></div>
+          </div>
+          <div class="fld">
+            <label>物品成色</label>
+            <select data-f="cond">
+              <option value="" ${d.cond ? '' : 'selected'}>清除成色</option>
+              ${CONDS.map(c => `<option value="${esc(c)}" ${c === d.cond ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="fld">
+            <label>当前状态</label>
+            <div class="chips" style="padding-top:2px">
+              ${statusOptions(0, d.status).map(s => `<button class="chip ${s.id === d.status ? 'on' : ''}" data-act="form-status" data-id="${s.id}">${esc(s.name)}</button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }else if(step === 2){
+      const pl = d.placeId ? placeById(d.placeId) : null;
+      body = `
+        <div class="fsec">
+          <h4>放在哪</h4>
+          <div class="list" style="box-shadow:none">
+            <button class="row" data-act="form-pick-place">
+              <span class="ico">${pl ? '📍' : '📥'}</span>
+              <span class="t">${esc(pl ? pathText(pl.id) : '待归位')}<small>点这里选位置，可以选到很细的一层</small></span>
+              <span class="arrow">›</span>
+            </button>
+          </div>
+          <p class="fhint">不知道放哪就先「待归位」，之后在物品详情里再选。</p>
+        </div>`;
+    }else{
+      body = `
+        <div class="fsec">
+          <h4>识别信息</h4>
+          <div class="frow">
+            <div class="fld"><label>品牌</label><input data-f="brand" value="${esc(d.brand)}" placeholder="搜索或填写" /></div>
+            <div class="fld"><label>型号</label><input data-f="model" value="${esc(d.model)}" placeholder="型号" /></div>
+          </div>
+          <div class="frow">
+            <div class="fld"><label>颜色</label><input data-f="color" value="${esc(d.color)}" placeholder="黑色" /></div>
+            <div class="fld"><label>规格</label><input data-f="spec" value="${esc(d.spec)}" placeholder="256G" /></div>
+          </div>
+          <div class="fld">
+            <label>序列号或条码</label>
+            <input data-f="sn" value="${esc(d.sn)}" placeholder="SN / IMEI / 条码" autocomplete="off" />
+          </div>
+        </div>
+        <div class="fsec">
+          <h4>购买与保修</h4>
+          <div class="frow">
+            <div class="fld"><label>单价</label><input data-f="price" type="number" inputmode="decimal" min="0" value="${esc(d.price)}" placeholder="0" /></div>
+            <div class="fld"><label>总价</label><input data-f="total" type="number" inputmode="decimal" min="0" value="${esc(d.total)}" placeholder="0" /></div>
+          </div>
+          <p class="fhint" style="margin:-6px 0 12px">单价和总价填一个即可，报告里按总价算，没总价就用单价。</p>
+          <div class="fld">
+            <label>币种</label>
+            <select data-f="cur">${CURRS.map(c => `<option value="${c}" ${c === (d.cur || 'CNY') ? 'selected' : ''}>${c}</option>`).join('')}</select>
+          </div>
+          <div class="frow">
+            <div class="fld"><label>购买日期</label><input data-f="buyAt" type="date" value="${esc(d.buyAt)}" /></div>
+            <div class="fld"><label>开封日期</label><input data-f="openAt" type="date" value="${esc(d.openAt)}" /></div>
+          </div>
+          <div class="frow">
+            <div class="fld"><label>失效日期</label><input data-f="expireAt" type="date" value="${esc(d.expireAt)}" /></div>
+            <div class="fld"><label>保修截止日</label><input data-f="warrantyAt" type="date" value="${esc(d.warrantyAt)}" /></div>
+          </div>
+          <div class="fld">
+            <label>备注</label>
+            <textarea data-f="note" placeholder="发票放哪、借给谁了、注意事项…">${esc(d.note)}</textarea>
+          </div>
+        </div>`;
+    }
+
+    const btns = step === 1
+      ? `<button class="btn" data-act="form-save">${F.editing ? '保存' : '保存并完成'}</button>
+         <button class="btn primary" data-act="form-next">下一步</button>`
+      : step === 2
+      ? `<button class="btn" data-act="form-prev">上一步</button>
+         <button class="btn primary" data-act="form-next">下一步</button>`
+      : `<button class="btn" data-act="form-prev">上一步</button>
+         <button class="btn primary" data-act="form-save">保存物品</button>`;
+
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="form-cancel">‹</button>
+        <div class="title">${F.editing ? '编辑物品' : '添加物品'}</div>
+      </div>
+      ${stepBar}
+      ${body}
+      <div class="formbar">${btns}</div>
+    `;
+
+    main.querySelectorAll('[data-f]').forEach(el => {
+      const set = () => { S.form.draft[el.dataset.f] = el.value; };
+      el.addEventListener('input', set);
+      el.addEventListener('change', set);
+    });
+  }
+
+  function formNext(){
+    const d = S.form.draft;
+    if(S.form.step === 1 && !String(d.name || '').trim()) return toast('先写个物品名称');
+    if(S.form.step < 3){ S.form.step += 1; render(); }
+  }
+  function formPrev(){
+    if(S.form && S.form.step > 1){ S.form.step -= 1; render(); }
+  }
+  async function saveDraft(){
+    const d = S.form.draft;
+    const name = String(d.name || '').trim();
+    if(!name) return toast('先写个物品名称');
+    const editing = Boolean(d.id);
+    let it = editing ? itemById(d.id) : null;
+    if(!it){
+      it = { id: uid(), ts: Date.now(), photoId: null, x: null, y: null, box: null };
+      S.items.push(it);
+    }
+    it.name = name;
+    it.cat = d.cat || '其他';
+    it.qty = Number(d.qty) > 0 ? Number(d.qty) : 1;
+    it.unit = String(d.unit || '').trim() || '件';
+    it.status = d.status || 'in-use';
+    it.placeId = d.placeId || null;
+    ['cond','brand','model','color','spec','sn','note','buyAt','openAt','expireAt','warrantyAt'].forEach(k => {
+      const v = String(d[k] || '').trim();
+      if(v) it[k] = v; else delete it[k];
+    });
+    ['price','total'].forEach(k => {
+      const v = Number(d[k]);
+      if(d[k] !== '' && d[k] !== null && isFinite(v) && v > 0) it[k] = v; else delete it[k];
+    });
+    it.cur = d.cur || 'CNY';
+    await dbPut('items', it);
+    S.form = null;
+    toast(editing ? '已保存' : '已添加「' + name + '」');
+    go({ n: 'item', id: it.id });
+  }
+
+  /* 选择新位置：待归位 / 树 / 新建 */
+  function placePicker(curId){
+    return new Promise(resolve => {
+      const host = sheetHost();
+      const rows = [];
+      const walk = (pid, depth) => {
+        const p = placeById(pid);
+        if(!p) return;
+        rows.push({ p: p, depth: depth });
+        childPlacesOf(pid).slice().sort(byName).forEach(k => walk(k.id, depth + 1));
+      };
+      S.places.filter(p => !p.parentId).sort(byName).forEach(p => walk(p.id, 0));
+      host.innerHTML = `
+        <div class="sheet-bg"></div>
+        <div class="sheet">
+          <h3>选择新位置</h3>
+          <p class="desc">选到最里面那一层，之后搜东西就能看到完整路径。</p>
+          <div class="picklist">
+            <button class="row" data-p="__none" style="border-radius:10px">
+              <span class="ico">📥</span>
+              <span class="t">待归位</span>
+              <span class="arrow">${!curId ? '✓' : ''}</span>
+            </button>
+            ${rows.map(r => `<button class="row" data-p="${r.p.id}" style="border-radius:10px; padding-left:${14 + r.depth * 18}px">
+              <span class="ico">${r.depth ? '↳' : '🏠'}</span>
+              <span class="t">${esc(r.p.name)}</span>
+              <span class="arrow">${r.p.id === curId ? '✓' : ''}</span>
+            </button>`).join('')}
+          </div>
+          <div class="btns" style="margin-top:10px">
+            <button class="btn" data-p="__new">＋ 新建位置</button>
+            <button class="btn primary" data-p="__cancel">取消</button>
+          </div>
+        </div>`;
+      host.classList.add('on');
+      const close = val => { host.classList.remove('on'); host.innerHTML = ''; resolve(val); };
+      host.querySelector('.sheet-bg').addEventListener('click', () => close(undefined));
+      host.querySelectorAll('[data-p]').forEach(b => {
+        b.addEventListener('click', () => {
+          const v = b.dataset.p;
+          if(v === '__cancel') return close(undefined);
+          if(v === '__none') return close({ placeId: null });
+          if(v === '__new') return close({ create: true });
+          close({ placeId: v });
+        });
+      });
+    });
+  }
+  async function choosePlace(curId){
+    const r = await placePicker(curId);
+    if(!r) return { cancel: true };
+    if(r.create){
+      const name = await askText({ title: '新建位置', desc: '新位置会建在最外层，之后可以再往下加。', placeholder: '位置名称', okText: '创建' });
+      if(!name) return { cancel: true };
+      const p = await createPlace(name);
+      return { placeId: p.id };
+    }
+    return { placeId: r.placeId };
+  }
+
+  /* ============ 导出 CSV / 物品报告 ============ */
+  function csvCell(v){
+    const s = (v === undefined || v === null) ? '' : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportCSV(){
+    if(!S.items.length) return toast('还没有物品可导出');
+    const head = ['名称','分类','数量','单位','成色','状态','品牌','型号','颜色','规格','序列号','位置','单价','总价','币种','购买日期','开封日期','失效日期','保修截止日','备注','标签'];
+    const lines = [head.join(',')];
+    S.items.forEach(it => {
+      const pl = it.placeId ? placeById(it.placeId) : null;
+      lines.push([
+        it.name, it.cat || '', itemQty(it), it.unit || '件', it.cond || '', statName(it),
+        it.brand || '', it.model || '', it.color || '', it.spec || '', it.sn || '',
+        pl ? pathText(pl.id) : '待归位',
+        it.price === undefined ? '' : it.price, it.total === undefined ? '' : it.total, curOf(it),
+        it.buyAt || '', it.openAt || '', it.expireAt || '', it.warrantyAt || '',
+        it.note || '', (it.tags || []).join(' ')
+      ].map(csvCell).join(','));
+    });
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '物品清单-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('已导出 ' + S.items.length + ' 件物品的 CSV');
+  }
+
+  function openReport(){
+    const old = document.querySelector('.report');
+    if(old) old.remove();
+    const byPlace = {};
+    S.items.forEach(it => { const k = it.placeId || '__none'; (byPlace[k] = byPlace[k] || []).push(it); });
+    const vals = {};
+    S.items.forEach(it => { const v = moneyOf(it); if(v){ const c = curOf(it); vals[c] = (vals[c] || 0) + v; } });
+    const keys = Object.keys(byPlace).sort((a, b) => {
+      if(a === '__none') return 1;
+      if(b === '__none') return -1;
+      return pathText(a).localeCompare(pathText(b), 'zh');
+    });
+    const rowsOf = list => list.map(it => `<tr>
+        <td>${esc(it.name)}</td>
+        <td>${esc(it.cat || '')}</td>
+        <td class="n">${itemQty(it)}${esc(it.unit || '件')}</td>
+        <td>${esc(statName(it))}</td>
+        <td>${it.brand || it.model ? esc([it.brand, it.model].filter(Boolean).join(' ')) : ''}</td>
+        <td class="n">${moneyOf(it) ? (CUR_SIGN[curOf(it)] || '') + fmtMoney(moneyOf(it)) : ''}</td>
+        <td>${esc(it.note || '')}</td>
+      </tr>`).join('');
+    const head = `<tr><th>名称</th><th>分类</th><th>数量</th><th>状态</th><th>品牌型号</th><th>价格</th><th>备注</th></tr>`;
+
+    const host = document.createElement('div');
+    host.className = 'report on';
+    host.innerHTML = `
+      <div class="rhead">
+        <h2>物品清单报告</h2>
+        <button data-r="print">打印 / 存为 PDF</button>
+        <button data-r="close">关闭</button>
+      </div>
+      <div class="rbody">
+        <div class="rmeta">
+          生成时间：${new Date().toLocaleString('zh-CN')}<br/>
+          共 ${S.places.length} 个位置、${S.items.length} 件物品；
+          估算价值：${Object.keys(vals).length ? Object.keys(vals).map(c => c + ' ' + (CUR_SIGN[c] || '') + fmtMoney(vals[c])).join('，') : '未填写'}
+        </div>
+        ${keys.map(k => {
+          const list = byPlace[k];
+          return `<h3>${esc(k === '__none' ? '待归位' : pathText(k))} · ${list.length} 件</h3>
+            <table><thead>${head}</thead><tbody>${rowsOf(list)}</tbody></table>`;
+        }).join('')}
+      </div>`;
+    document.body.appendChild(host);
+    host.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]');
+      if(!b) return;
+      if(b.dataset.r === 'close') host.remove();
+      else window.print();
+    });
   }
 
   /* ============ 备份 ============ */
@@ -2145,7 +3148,7 @@
   const PART_BYTES = 24 * 1024 * 1024;
 
   async function doExport(){
-    if(!S.photos.length && !S.places.length) return toast('还没有数据可以导出');
+    if(!S.photos.length && !S.places.length && !S.items.length) return toast('还没有数据可以导出');
 
     const groups = [];
     let cur = [], bytes = 0;
@@ -2164,10 +3167,11 @@
     const files = [];
     for(let gi = 0; gi < groups.length; gi++){
       const backup = {
-        app: 'wupin-guishu', v: 2, exportedAt: new Date().toISOString(),
+        app: 'wupin-guishu', v: 3, exportedAt: new Date().toISOString(),
         part: gi + 1, parts: groups.length,
-        places: S.places.map(p => ({ ...p })),
-        items: S.items.map(i => ({ ...i })),
+        places: S.places.map(p => Object.assign({}, p)),
+        items: S.items.map(i => Object.assign({}, i)),
+        cfg: gi === 0 ? cfg() : undefined,
         photos: []
       };
       for(const ph of groups[gi]){
@@ -2188,6 +3192,7 @@
     if(navigator.canShare && navigator.canShare({ files })){
       try{
         await navigator.share({ files, title: '物品归宿备份' });
+        markBackup();
         return toast(multi ? ('已导出 ' + files.length + ' 个文件') : '已导出');
       }catch(e){
         if(e && e.name === 'AbortError') return;
@@ -2203,6 +3208,7 @@
     }
     setTimeout(() => links.forEach(u => URL.revokeObjectURL(u)), 8000);
     const size = files.reduce((s, f) => s + f.size, 0);
+    markBackup();
     toast('已导出 ' + fmtSize(size) + (multi ? '，共 ' + files.length + ' 个文件' : ''));
   }
 
@@ -2232,7 +3238,9 @@
     // 2) 合并（分卷里 places/items 是重复的，靠 id 去重）
     const places = [], items = [], photos = [];
     const seenP = new Set(), seenI = new Set(), seenF = new Set();
+    let cfgRec = null;
     for(const p of parts){
+      if(p.cfg && !cfgRec) cfgRec = p.cfg;
       for(const x of (p.places || [])){ if(!seenP.has(x.id)){ seenP.add(x.id); places.push(x); } }
       for(const x of (p.items || [])){ if(!seenI.has(x.id)){ seenI.add(x.id); items.push(x); } }
       for(const x of (p.photos || [])){ if(!seenF.has(x.id)){ seenF.add(x.id); photos.push(x); } }
@@ -2275,6 +3283,7 @@
     }
     toast('正在恢复…');
     try{
+      await dbPut('meta', cfgRec && Array.isArray(cfgRec.cats) ? Object.assign({ id: CFG_ID }, cfgRec) : defaultCfg());
       for(const p of places) await dbPut('places', p);
       for(const it of items) await dbPut('items', it);
       for(const d of decoded){
@@ -2290,6 +3299,8 @@
 
     await loadAll();
     S.q = '';
+    /* 导入的数据不是本机导出的，把「上次备份」标记清掉，提醒重新导一次 */
+    try{ localStorage.removeItem(LS_BACKUP); }catch(e){}
     toast('恢复完成：' + places.length + ' 个位置、' + photos.length + ' 张图');
     go({ n: 'wall' });
   }
@@ -2306,12 +3317,157 @@
     if(act === 'open-place') return go({ n: 'place', id }, t.dataset.hi ? { hi: t.dataset.hi } : undefined);
     if(act === 'open-photo') return go({ n: 'photo', id });
     if(act === 'open-item'){
-      if(itemById(id)) go({ n: 'item', id });
+      const it = itemById(id);
+      if(!it) return;
+      /* 没有全貌图、但标在某张位置照片上：直接跳到那张照片并高亮，比进一个没图的详情页有用 */
+      if(!picCount(it.id) && it.photoId && photoById(it.photoId))
+        return go({ n: 'photo', id: it.photoId, focus: it.id });
+      go({ n: 'item', id });
       return;
     }
     if(act === 'open-items'){
       return go({ n: 'items', filter: id || 'all' });
     }
+    if(act === 'go-places') return go({ n: 'places' });
+    if(act === 'go-cats') return go({ n: 'cats' });
+    if(act === 'go-stats') return go({ n: 'stats' });
+    if(act === 'open-alerts') return go({ n: 'alerts' });
+    if(act === 'pop-toggle'){
+      S.pop[id] = S.pop[id] === false;
+      return render();
+    }
+    if(act === 'home-pop'){
+      S.hpop[id] = !S.hpop[id];
+      return viewHome();
+    }
+    if(act === 'place-menu'){
+      const p = placeById(id);
+      if(p) placeMenu(p);
+      return;
+    }
+    if(act === 'cat-new'){
+      const name = await askText({ title: '新建分类', desc: '比如「露营装备」「婴儿用品」。', placeholder: '分类名称', okText: '创建' });
+      if(!name) return;
+      if(catAll().some(c => c.name === name)) return toast('已经有这个分类了');
+      cfg().cats.push({ id: uid(), name: name, on: 1, sys: 0 });
+      await saveCfg();
+      toast('已新建分类「' + name + '」');
+      return viewCats();
+    }
+    if(act === 'cat-toggle'){
+      const c = catAll().find(x => x.id === id);
+      if(!c) return;
+      c.on = c.on ? 0 : 1;
+      await saveCfg();
+      return viewCats();
+    }
+    if(act === 'cat-del'){
+      const c = catAll().find(x => x.id === id);
+      if(!c) return;
+      const n = S.items.filter(i => i.cat === c.name).length;
+      const ok = await askConfirm('删除分类「' + c.name + '」？',
+        n ? '有 ' + n + ' 件物品归在这个分类下，删掉后它们会变成「未分类」，物品本身不会删。' : '这个分类下没有物品。', '删除');
+      if(!ok) return;
+      S.cfg.cats = catAll().filter(x => x.id !== id);
+      await saveCfg();
+      toast('已删除分类');
+      return viewCats();
+    }
+    if(act === 'stat-new'){
+      const name = await askText({ title: '新建状态', desc: '比如「送修中」「借出未还」。', placeholder: '状态名称', okText: '下一步' });
+      if(!name) return;
+      if(statAll().some(s => s.name === name)) return toast('已经有这个状态了');
+      const kind = await askChoice('这个状态属于？', '当前状态＝东西还在你手上；历史状态＝已经卖掉、送人、丢掉。', [
+        { label: '当前状态', value: '0' },
+        { label: '历史状态', value: '1' }
+      ]);
+      if(kind === null) return;
+      cfg().stats.push({ id: uid(), name: name, on: 1, hist: Number(kind), sys: 0 });
+      await saveCfg();
+      toast('已新建状态「' + name + '」');
+      return viewStats();
+    }
+    if(act === 'stat-toggle'){
+      const s = statAll().find(x => x.id === id);
+      if(!s) return;
+      s.on = s.on ? 0 : 1;
+      await saveCfg();
+      return viewStats();
+    }
+    if(act === 'stat-del'){
+      const s = statAll().find(x => x.id === id);
+      if(!s) return;
+      const n = S.items.filter(i => i.status === s.id).length;
+      const ok = await askConfirm('删除状态「' + s.name + '」？',
+        n ? '有 ' + n + ' 件物品在用这个状态，删掉后它们会回到「使用中」。' : '没有物品在用这个状态。', '删除');
+      if(!ok) return;
+      S.cfg.stats = statAll().filter(x => x.id !== id);
+      await saveCfg();
+      for(const it of S.items){
+        if(it.status === s.id){ it.status = 'in-use'; await dbPut('items', it); }
+      }
+      toast('已删除状态');
+      return viewStats();
+    }
+    if(act === 'edit-item') return openForm({ id: id });
+    if(act === 'form-next') return formNext();
+    if(act === 'form-prev') return formPrev();
+    if(act === 'form-save') return saveDraft();
+    if(act === 'form-cancel'){
+      S.form = null;
+      return go({ n: 'wall' });
+    }
+    if(act === 'form-status'){
+      if(!S.form) return;
+      S.form.draft.status = id;
+      return render();
+    }
+    if(act === 'form-pick-place'){
+      if(!S.form) return;
+      const r = await choosePlace(S.form.draft.placeId);
+      if(r.cancel) return;
+      S.form.draft.placeId = r.placeId;
+      return render();
+    }
+    if(act === 'set-status'){
+      const it = itemById(id);
+      if(!it) return;
+      it.status = t.dataset.status;
+      await dbPut('items', it);
+      toast('已标记为「' + statName(it) + '」');
+      return viewItem(it.id);
+    }
+    if(act === 'item-hist'){
+      const it = itemById(id);
+      if(!it) return;
+      const hist = statusOptions(1, it.status);
+      const isHist = hist.some(s => s.id === it.status);
+      if(isHist){
+        it.status = 'in-use';
+        await dbPut('items', it);
+        toast('已移回当前');
+        return viewItem(it.id);
+      }
+      const opts = hist.map(s => ({ label: s.name, value: s.id }));
+      const pick = await askChoice('怎么处理这件东西？', '选完会归到「历史状态」，东西还留在清单里。', opts);
+      if(pick === null) return;
+      it.status = pick;
+      await dbPut('items', it);
+      toast('已标记为「' + statName(it) + '」');
+      return viewItem(it.id);
+    }
+    if(act === 'change-place'){
+      const it = itemById(id);
+      if(!it) return;
+      const r = await choosePlace(it.placeId);
+      if(r.cancel) return;
+      it.placeId = r.placeId;
+      await dbPut('items', it);
+      toast(it.placeId ? '已放到「' + pathText(it.placeId) + '」' : '已改为待归位');
+      return viewItem(it.id);
+    }
+    if(act === 'export-csv') return exportCSV();
+    if(act === 'open-report') return openReport();
     if(act === 'edit-tags'){
       const it = itemById(id);
       if(!it) return;
@@ -2334,14 +3490,14 @@
     }
     if(act === 'add-menu'){
       const choice = await askChoice('要添加什么？', '位置是一整个抽屉或柜子；单件物品只拍它自己的全貌。', [
-        { label: '记一个位置（抽屉 / 柜子）', value: 'place' },
-        { label: '记一件物品（只拍全貌）', value: 'item' }
+        { label: '添加物品', value: 'item' },
+        { label: '记一个位置（抽屉 / 柜子）', value: 'place' }
       ]);
       if(!choice) return;
-      return choice === 'place' ? newPlaceFlow() : newItemFlow();
+      return choice === 'place' ? newPlaceFlow() : openForm();
     }
     if(act === 'new-item'){
-      return newItemFlow();
+      return openForm();
     }
     if(act === 'claim-pics') return claimSheet(id);
     if(act === 'rename-item'){
@@ -2651,7 +3807,26 @@
       add('manifest', mf);
       add('apple-touch-icon', 'icon-192.png');
       if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        const hadSW = Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+          let lastCheck = 0;
+          const check = () => { lastCheck = Date.now(); reg.update().catch(() => {}); };
+          check();
+          /* iOS 加到主屏后常年常驻后台，光靠启动时的检查可能几周不更新：
+             每次回到前台、且距上次检查超过 10 分钟，就主动问一次服务器 */
+          document.addEventListener('visibilitychange', () => {
+            if(document.visibilityState === 'visible' && Date.now() - lastCheck > 10 * 60 * 1000) check();
+          });
+          /* 新版本装上并接管后刷新一次，不然页面还是旧代码。
+             第一次接管是本次安装，不刷；之后的接管都刷。 */
+          let claims = 0;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            claims++;
+            if(claims === 1 && !hadSW) return;
+            if(S.form){ toast('新版本已就绪，退出重开就会更新'); return; }
+            location.reload();
+          });
+        }).catch(() => {});
       }
     }catch(e){
       /* 单文件发给别人时没有这些文件，正常忽略 */
