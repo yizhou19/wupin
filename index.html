@@ -124,6 +124,9 @@
   }
   .chip.on{background:var(--brand); border-color:var(--brand); color:#fff;}
   .chip .dot-mini{width:7px; height:7px; border-radius:99px; background:var(--brand);}
+  /* 物品页的筛选条：名字太长时省略，别把一行撑爆 */
+  .chip.fchip{max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .icount{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 2px 0; font-size:12.5px; color:var(--sub);}
 
   /* 物品总览网格 */
   .igrid{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;}
@@ -190,7 +193,7 @@
   .pwrap.editing .box.dragging{cursor:grabbing; z-index:7;}
   .pwrap .box.hi{border-color:#ff2d3d; box-shadow:0 0 0 4px rgba(255,45,61,.25); animation:pulse 1.2s ease-out infinite;}
 
-  /* 子容器框（照片里的盒子） */
+  /* 子位置框（照片里的盒子） */
   .pwrap .childbox{
     position:absolute; border:2px dashed rgba(13,148,136,.95); border-radius:8px;
     background:rgba(13,148,136,.13); box-sizing:border-box;
@@ -300,7 +303,7 @@
     box-shadow:var(--shadow); font-size:13.5px; text-align:left; color:var(--ink);}
   .plist .prow .who{flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .plist .prow .n{flex:0 0 auto; font-size:11.5px; color:var(--sub);}
-  /* 从物品详情跳回容器时高亮那一件 */
+  /* 从物品详情跳回位置时高亮那一件 */
   .cell.hi, .plist .prow.hi{border-color:var(--brand); box-shadow:0 0 0 2px rgba(46,160,138,.35);}
   .cell.hi{background:#f0faf7;}
 
@@ -566,8 +569,13 @@
     thumbs: new Map(),   // photoId -> objectURL
     fullUrls: new Map(), // photoId -> objectURL
     route: { n: 'wall' },
+    bs: [],              // 返回栈：{r: 上一页 route, y: 滚动位置}
     q: '',
     iq: '',              // 物品页的搜索词（与首页分开）
+    iCat: '',            // 物品页筛选：分类（'' = 全部）
+    iStat: '',           // 物品页筛选：状态（'' = 全部）
+    iPlace: '',          // 物品页筛选：位置（'' = 全部，'__none__' = 待归位）
+    iPic: false,         // 物品页筛选：只看有全貌图的
     marking: false,
     editing: false,
     drawChild: false,
@@ -575,7 +583,7 @@
     pendingItemPic: null,
     pendingReplacePhoto: null,
     pendingMove: null,
-    hi: null,            // 从物品详情跳到父级容器时，高亮哪件物品
+    hi: null,            // 从物品详情跳到父级位置时，高亮哪件物品
     suppressClick: false,
     persisted: null,     // null=未知 / true / false
     cfg: null,           // 分类 / 状态配置
@@ -739,16 +747,54 @@
   ];
   const CONDS = ['全新','几乎全新','良品','可用','需维修'];
   const CURRS = ['CNY','USD','HKD','EUR','JPY','GBP'];
+  /* 系统自带的位置模板：一套全屋，其余按房间分。
+     places 里用 / 表示层级——「衣柜/上层」= 衣柜下面一层。 */
+  const DEF_TPLS = [
+    { id: 'tpl-home', name: '家庭常用', scope: 'home', sys: 1, places: [
+      '玄关', '玄关/鞋柜', '玄关/鞋柜/上格',
+      '客厅', '客厅/电视柜', '客厅/电视柜/抽屉', '客厅/茶几', '客厅/沙发边柜',
+      '餐厅', '餐厅/餐边柜',
+      '主卧', '主卧/衣柜', '主卧/衣柜/上层', '主卧/衣柜/挂衣区', '主卧/床头柜', '主卧/床下',
+      '次卧', '次卧/衣柜', '次卧/床头柜',
+      '厨房', '厨房/橱柜', '厨房/橱柜/上柜', '厨房/橱柜/下柜', '厨房/冰箱',
+      '卫生间', '卫生间/镜柜', '卫生间/洗手台下方',
+      '阳台', '阳台/储物柜'
+    ] },
+    { id: 'tpl-master', name: '主卧', scope: 'room', sys: 1, places: [
+      '衣柜', '衣柜/上层', '衣柜/挂衣区', '衣柜/抽屉', '床头柜', '床下', '梳妆台'
+    ] },
+    { id: 'tpl-second', name: '次卧', scope: 'room', sys: 1, places: [
+      '衣柜', '衣柜/上层', '衣柜/挂衣区', '床头柜', '书桌', '书桌/抽屉', '床下'
+    ] },
+    { id: 'tpl-kitchen', name: '厨房', scope: 'room', sys: 1, places: [
+      '橱柜', '橱柜/上柜', '橱柜/下柜', '水槽下', '冰箱', '冰箱/冷藏', '冰箱/冷冻', '调料架'
+    ] },
+    { id: 'tpl-bath', name: '卫生间', scope: 'room', sys: 1, places: [
+      '镜柜', '洗手台下方', '浴室柜', '浴室柜/上层', '浴室柜/下层', '淋浴区'
+    ] },
+    { id: 'tpl-entry', name: '玄关', scope: 'room', sys: 1, places: [
+      '鞋柜', '鞋柜/上格', '鞋柜/中格', '鞋柜/下格', '换鞋凳', '挂衣区'
+    ] }
+  ];
+  const TPL_VER = 2;
+  const OLD_HOME_PLACES = ['主卧', '次卧', '厨房', '阳台', '客厅', '卫生间'];
+  const tplCopy = t => Object.assign({}, t, { places: t.places.slice() });
   function defaultCfg(){
     return {
       id: CFG_ID,
       cats: DEF_CATS.map((n, i) => ({ id: 'c' + i, name: n, on: 1, sys: 1 })),
-      stats: DEF_STATS.map(s => Object.assign({}, s))
+      stats: DEF_STATS.map(s => Object.assign({}, s)),
+      tpls: DEF_TPLS.map(tplCopy),
+      tplV: TPL_VER
     };
   }
   const cfg = () => S.cfg || (S.cfg = defaultCfg());
   const catAll = () => cfg().cats;
   const statAll = () => cfg().stats;
+  const tplAll = () => cfg().tpls;
+  /* 弹层里的模板选项文案：房间内的那几套标注一下，免得在首页直接建出「衣柜」 */
+  const tplLabel = t => '用模板「' + t.name + '」建 ' + t.places.length + ' 条'
+    + (t.scope === 'room' ? ' · 房间内格局' : '');
   // 已启用的分类名（物品身上存着的值即使被关掉也要能显示）
   function catOptions(cur){
     const list = catAll().filter(c => c.on).map(c => c.name);
@@ -784,6 +830,24 @@
     S.photos = photos;
     S.items = items;
     S.cfg = cfgRec || defaultCfg();
+    /* 老版本（或旧备份）没有位置模板，补一份系统默认的 */
+    if(!Array.isArray(S.cfg.tpls)) S.cfg.tpls = defaultCfg().tpls;
+    /* 模板升级：补上分房间那几套；「家庭常用」如果没被用户改过，换成带层级的版本 */
+    if((S.cfg.tplV || 1) < TPL_VER){
+      const have = new Set(S.cfg.tpls.map(t => t.id));
+      DEF_TPLS.forEach(d => {
+        if(!have.has(d.id)) S.cfg.tpls.push(tplCopy(d));
+        else {
+          /* 老数据里的系统模板没有 scope，补上，图标和标签才对 */
+          const cur = S.cfg.tpls.find(t => t.id === d.id);
+          if(cur && !cur.scope) cur.scope = d.scope;
+        }
+      });
+      const home = S.cfg.tpls.find(t => t.id === 'tpl-home');
+      if(home && home.places.join('|') === OLD_HOME_PLACES.join('|')) home.places = DEF_TPLS[0].places.slice();
+      S.cfg.tplV = TPL_VER;
+      if(cfgRec) dbPut('meta', S.cfg).catch(() => {});
+    }
     if(!cfgRec) dbPut('meta', S.cfg).catch(() => {});
     S.thumbs.forEach(url => URL.revokeObjectURL(url));
     S.thumbs.clear();
@@ -850,7 +914,7 @@
   }
   // 有全貌图的物品，按最近添加排序
   const itemsWithPics = () => S.items.filter(i => picCount(i.id) > 0).sort((a,b) => (b.ts||0) - (a.ts||0));
-  // 子容器：占了一个 place 的 parentId + 一张父照片上的 box
+  // 子位置：占了一个 place 的 parentId + 一张父照片上的 box
   const childPlacesOf = pid => S.places.filter(p => p.parentId === pid);
   const childPlacesOfPhoto = fid => S.places.filter(p => p.parentPhotoId === fid);
   function placePath(id){
@@ -1008,7 +1072,7 @@
     if(!ph) return;
     // 物品全貌图：只删这张图，物品本身保留
     if(ph.itemId){ await removePhotoRecord(photoId); return; }
-    // 这张照片上框出的子容器一并删除（连同它们的照片和物品）
+    // 这张照片上框出的子位置一并删除（连同它们的照片和物品）
     for(const c of childPlacesOfPhoto(photoId)) await deletePlace(c.id);
     for(const it of itemsOfPhoto(photoId)) await deleteItem(it.id);
     await removePhotoRecord(photoId);
@@ -1114,7 +1178,17 @@
       if(el) el.classList.toggle('on', k === active);
     });
   }
+  const sameRoute = (a, b) => !!a && !!b && a.n === b.n && a.id === b.id && (a.filter || '') === (b.filter || '');
   function go(route, keep){
+    const prev = S.route;
+    const top = S.bs[S.bs.length - 1];
+    /* A → B → A 这种等于回退，直接把栈顶弹掉，别越走越深 */
+    if(top && sameRoute(top.r, route)){
+      S.bs.pop();
+    }else if(prev && !sameRoute(prev, route)){
+      S.bs.push({ r: prev, y: window.scrollY });
+      if(S.bs.length > 40) S.bs.shift();
+    }
     S.route = route;
     S.marking = false;
     S.drawChild = false;
@@ -1123,6 +1197,43 @@
     S.hi = (keep && keep.hi) || null;
     render();
     if(!S.hi) window.scrollTo({ top: 0 });
+  }
+
+  /* 左上角「‹」：记住从哪儿来就回哪儿去（连滚动位置一起），
+     没记住（刚刷新/直接打开）就按页面层级往上走一级，不要一律甩回首页。 */
+  function goBack(){
+    const hit = S.bs.pop();
+    if(hit){
+      const prev = hit.r || { n: 'wall' };
+      S.route = prev;
+      S.marking = false;
+      S.drawChild = false;
+      S.editing = false;
+      S.pendingMove = null;
+      S.hi = null;
+      render();
+      const y = hit.y || 0;
+      if(y) requestAnimationFrame(() => window.scrollTo({ top: y }));
+      return;
+    }
+    const r = S.route || { n: 'wall' };
+    if(r.n === 'place'){
+      const p = placeById(r.id);
+      if(p && p.parentId && placeById(p.parentId)) return go({ n: 'place', id: p.parentId });
+      return go({ n: 'places' });
+    }
+    if(r.n === 'photo'){
+      const ph = photoById(r.id);
+      if(ph && ph.placeId && placeById(ph.placeId)) return go({ n: 'place', id: ph.placeId });
+      return go({ n: 'wall' });
+    }
+    if(r.n === 'item'){
+      const it = itemById(r.id);
+      if(it && it.photoId && photoById(it.photoId)) return go({ n: 'photo', id: it.photoId, focus: it.id });
+      return go({ n: 'wall' });
+    }
+    if(r.n === 'cats' || r.n === 'stats' || r.n === 'tpls' || r.n === 'tree' || r.n === 'alerts') return go({ n: 'me' });
+    return go({ n: 'wall' });
   }
 
   function exitEditMode(){
@@ -1149,7 +1260,7 @@
         </div>
         <div class="meta">
           <div class="pname">${esc(p.name)}</div>
-          <div class="pcount">${photos.length ? photos.length + ' 张 · ' : ''}${n} 件物品${kids ? ' · 含 ' + kids + ' 个容器' : ''}</div>
+          <div class="pcount">${photos.length ? photos.length + ' 张 · ' : ''}${n} 件物品${kids ? ' · 含 ' + kids + ' 个子位置' : ''}</div>
         </div>
       </button>`;
   }
@@ -1383,7 +1494,6 @@
     const loose = all.filter(it => anchored.indexOf(it) < 0);
     const kids = childPlacesOf(placeId);
     const path = placePath(placeId);
-    const backAct = p.parentId ? 'open-place' : 'go-wall';
     const hasPic = photos.length > 0;
     const shown = hasPic ? loose : all;
 
@@ -1399,13 +1509,13 @@
 
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="${backAct}" data-id="${p.parentId || ''}">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">${esc(p.name)}</div>
         <button class="act" data-act="rename-place" data-id="${p.id}">改名</button>
         <button class="act danger" data-act="del-place" data-id="${p.id}">删除</button>
       </div>
       ${path.length > 1 ? `<div class="path">${path.map((n, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-act="open-place" data-id="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : ''}
-      <div class="stat">${hasPic ? photos.length + ' 张照片 · ' : ''}${all.length} 件物品${kids.length ? ' · ' + kids.length + ' 个子容器' : ''}</div>
+      <div class="stat">${hasPic ? photos.length + ' 张照片 · ' : ''}${all.length} 件物品${kids.length ? ' · ' + kids.length + ' 个子位置' : ''}</div>
 
       <div class="hscroll">
         ${photos.map(ph => {
@@ -1422,7 +1532,7 @@
         </button>
       </div>
 
-      ${hasPic ? '' : `<div class="tipline">这个容器可以不拍照，直接把里面的东西列出来。想看图上点位，再点上面的「拍照 / 选图」。</div>`}
+      ${hasPic ? '' : `<div class="tipline">这个位置可以不拍照，直接把里面的东西列出来。想看图上点位，再点上面的「拍照 / 选图」。</div>`}
 
       <div class="section-title">
         <span>${hasPic ? '没标在图上的' : '这里的物品'}${shown.length ? ' · ' + shown.length : ''}</span>
@@ -1442,10 +1552,15 @@
             <span class="dot-mini"></span>${esc(it.name)}
           </button>`).join('')}</div>` : ''}
 
-      ${kids.length ? `<div class="section-title">里面的容器</div>
-        <div class="grid">${kids.map(placeCard).join('')}</div>` : ''}
+      <div class="section-title">
+        <span>子位置${kids.length ? ' · ' + kids.length : ''}</span>
+        <button class="more" data-act="add-child-place" data-id="${p.id}">＋ 新建</button>
+      </div>
+      ${kids.length
+        ? `<div class="grid">${kids.map(placeCard).join('')}</div>`
+        : `<p class="hint" style="text-align:left; margin:0 2px">还没有子位置。抽屉里套着收纳盒、柜子分几格，就建一个，进去单独记。</p>`}
 
-      ${hasPic ? `<p class="hint" style="text-align:left; margin:14px 2px 0">抽屉里还有收纳盒？在照片上点「子容器」把盒子框出来，就能点进去记里面的东西。</p>` : ''}
+      ${hasPic ? `<p class="hint" style="text-align:left; margin:14px 2px 0">抽屉里还有收纳盒？在照片上点「子位置」把盒子框出来，就能点进去记里面的东西。</p>` : ''}
     `;
 
     if(S.hi){
@@ -1574,7 +1689,7 @@
 
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="${anchored ? 'open-photo' : 'go-wall'}" data-id="${it.photoId || ''}">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">${esc(it.name)}</div>
         <button class="act" data-act="edit-item" data-id="${it.id}">编辑</button>
         <button class="act danger" data-act="del-item" data-id="${it.id}">删除</button>
@@ -1647,17 +1762,95 @@
     `;
   }
 
+  /* ============ 物品页的筛选（分类 / 状态 / 位置 / 有图） ============ */
+  const NONE = '__none__';
+  // 位置选择列表：按层级深度排，子位置靠缩进体现
+  function placePickList(){
+    const out = [], walk = (pid, depth) => {
+      S.places.filter(p => (pid ? p.parentId === pid : !p.parentId))
+        .forEach(p => { out.push({ id: p.id, name: p.name, depth }); walk(p.id, depth + 1); });
+    };
+    walk(null, 0);
+    return out;
+  }
+  // 这个位置（含子位置）里有多少件
+  const itemsUnderPlace = pid => S.items.filter(it => it.placeId && placePath(it.placeId).some(n => n.id === pid)).length;
+
+  function itemFilterChips(){
+    const catOn = !!S.iCat, statOn = !!S.iStat, plOn = !!S.iPlace;
+    const st = statOn ? statAll().find(s => s.id === S.iStat) : null;
+    const pl = plOn && S.iPlace !== NONE ? placeById(S.iPlace) : null;
+    const c = (kind, txt, on) => `<button class="chip fchip${on ? ' on' : ''}" data-act="item-filter" data-id="${kind}">${esc(txt)}${on ? ' ✕' : ' ▾'}</button>`;
+    const any = catOn || statOn || plOn || S.iPic;
+    return [
+      c('cat', catOn ? (S.iCat === NONE ? '未分类' : S.iCat) : '分类', catOn),
+      c('stat', statOn ? (st ? st.name : '状态') : '状态', statOn),
+      c('place', plOn ? (S.iPlace === NONE ? '待归位' : (pl ? pl.name : '位置')) : '位置', plOn),
+      `<button class="chip fchip${S.iPic ? ' on' : ''}" data-act="item-filter-pic">${S.iPic ? '只看有图 ✕' : '有全貌图'}</button>`,
+      any ? `<button class="chip fchip" data-act="item-filter-reset">清除筛选</button>` : ''
+    ].join('');
+  }
+
+  // 筛选条变了只重绘筛选条和列表，不动搜索框（否则会丢焦点）
+  function repaintItemFilters(){
+    const box = $('#ifchips');
+    if(box) box.innerHTML = itemFilterChips();
+    paintItems();
+  }
+
+  async function itemFilterPick(kind){
+    const opts = [];
+    if(kind === 'cat'){
+      const cnt = new Map();
+      S.items.forEach(it => { const k = it.cat || ''; cnt.set(k, (cnt.get(k) || 0) + 1); });
+      /* 只列真正有东西的分类，空分类筛出来也没内容 */
+      const names = [];
+      catAll().filter(c => c.on).forEach(c => {
+        if((cnt.get(c.name) || 0) > 0 && names.indexOf(c.name) < 0) names.push(c.name);
+      });
+      S.items.forEach(it => { if(it.cat && names.indexOf(it.cat) < 0) names.push(it.cat); });
+      opts.push({ label: '不限分类 · ' + S.items.length + ' 件', value: '__all__' });
+      names.forEach(n => opts.push({ label: n + ' · ' + (cnt.get(n) || 0) + ' 件', value: n }));
+      opts.push({ label: '未分类 · ' + (cnt.get('') || 0) + ' 件', value: NONE });
+    } else if(kind === 'stat'){
+      const cnt = id => S.items.filter(it => (it.status || 'in-use') === id).length;
+      opts.push({ label: '不限状态 · ' + S.items.length + ' 件', value: '__all__' });
+      statAll().forEach(s => opts.push({
+        label: (s.hist ? '历史 · ' : '') + s.name + ' · ' + cnt(s.id) + ' 件',
+        value: s.id
+      }));
+    } else {
+      opts.push({ label: '不限位置 · ' + S.items.length + ' 件', value: '__all__' });
+      opts.push({ label: '待归位 · ' + S.items.filter(it => !it.placeId).length + ' 件', value: NONE });
+      /* 只列真正有东西的位置，不然几十个空位置要把弹层刷几屏；名字带上级，同名不混 */
+      placePickList().forEach(p => {
+        const n = itemsUnderPlace(p.id);
+        if(!n) return;
+        opts.push({ label: (S.iPlace === p.id ? '✓ ' : '') + pathText(p.id) + ' · ' + n + ' 件', value: p.id });
+      });
+    }
+    const titles = { cat: '按分类看', stat: '按状态看', place: '按位置看' };
+    const pick = await askChoice(titles[kind], '选一个条件；选「不限」就是去掉这个条件。', opts);
+    if(!pick) return;
+    const val = pick === '__all__' ? '' : pick;
+    if(kind === 'cat') S.iCat = val;
+    else if(kind === 'stat') S.iStat = val;
+    else S.iPlace = val;
+    repaintItemFilters();
+  }
+
   /* 全部物品：衣服多了以后的主要浏览入口 */
   function viewItems(filter){
-    const f = filter || 'all';
     setTabs('items');
     $('#topSub').textContent = '物品总览';
-    const all = S.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    const tab = (v, label, n) => `<button class="chip ${f === v ? 'on' : ''}" data-act="open-items" data-id="${v}">${label}${n === undefined ? '' : ' ' + n}</button>`;
+    /* 每次进来自带一个筛选：all=全部，pic=只看有全貌图，noplace=待归位 */
+    S.iCat = ''; S.iStat = '';
+    S.iPic = filter === 'pic';
+    S.iPlace = filter === 'noplace' ? NONE : '';
 
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="go-wall">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">全部物品</div>
         <button class="act" data-act="new-item">新增</button>
       </div>
@@ -1666,11 +1859,7 @@
         <input id="iq" inputmode="search" enterkeyhint="search" placeholder="搜物品、品牌、型号、标签" value="${esc(S.iq)}" />
         <button class="clear" id="iqClear" style="${S.iq ? '' : 'display:none'}">清除</button>
       </div>
-      <div class="chips">
-        ${tab('all', '全部', all.length)}
-        ${tab('pic', '有全貌图')}
-        ${tab('noplace', '没记位置')}
-      </div>
+      <div class="chips" id="ifchips">${itemFilterChips()}</div>
       <div id="ilist"></div>
     `;
     wireItemSearch();
@@ -1695,20 +1884,33 @@
   function paintItems(){
     const box = $('#ilist');
     if(!box) return;
-    const f = (S.route.n === 'items' && S.route.filter) || 'all';
     const terms = parseTerms(S.iq);
+    const total = S.items.length;
     let list = S.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    if(f === 'pic') list = list.filter(i => picCount(i.id) > 0);
-    else if(f === 'noplace') list = list.filter(i => !i.placeId);
+    if(S.iCat) list = list.filter(i => (S.iCat === NONE ? !i.cat : i.cat === S.iCat));
+    if(S.iStat) list = list.filter(i => (i.status || 'in-use') === S.iStat);
+    if(S.iPlace){
+      list = S.iPlace === NONE
+        ? list.filter(i => !i.placeId)
+        : list.filter(i => i.placeId && placePath(i.placeId).some(n => n.id === S.iPlace));
+    }
+    if(S.iPic) list = list.filter(i => picCount(i.id) > 0);
     if(terms.length) list = list.filter(it => matchItem(it, terms));
+    const filtered = !!(S.iCat || S.iStat || S.iPlace || S.iPic);
 
     if(list.length){
-      box.innerHTML = `<div class="igrid" style="margin-top:12px">${list.map(itemCard).join('')}</div>`;
+      box.innerHTML = `<div class="icount"><span>共 ${list.length} 件</span>${list.length < total ? `<span>已筛掉 ${total - list.length} 件</span>` : ''}</div>
+        <div class="igrid" style="margin-top:8px">${list.map(itemCard).join('')}</div>`;
       return;
     }
     if(terms.length){
       box.innerHTML = `<div class="empty"><div class="big">🕵️</div><h3>没找到「${esc(S.iq.trim())}」</h3>
         <p>换个别名试试；也可以回概览页搜，那里连位置一起搜。</p></div>`;
+      return;
+    }
+    if(filtered){
+      box.innerHTML = `<div class="empty"><div class="big">🔎</div><h3>这个组合下没有物品</h3>
+        <p>放宽一个条件试试，或者点上面「清除筛选」。</p></div>`;
       return;
     }
     box.innerHTML = `<div class="empty"><div class="big">👕</div><h3>这里还是空的</h3>
@@ -1732,6 +1934,15 @@
   }
 
   async function newPlaceFlow(){
+    const tpls = tplAll();
+    let pick = '__one__';
+    if(tpls.length){
+      pick = await askChoice('添加位置', '建一个，还是用模板一次建好一套（模板里的多级位置会一层层建出来）？', [
+        { label: '输入名字，建一个', value: '__one__' }
+      ].concat(tpls.map(t => ({ label: tplLabel(t), value: 'tpl:' + t.id }))));
+      if(!pick) return;
+    }
+    if(pick.indexOf('tpl:') === 0) return applyTpl(pick.slice(4));
     const name = await askText({
       title: '新建位置',
       desc: '写得具体一点更好找，比如「玄关抽屉」「衣柜顶层」。不拍照也能用，先把里面的东西列出来。',
@@ -1862,7 +2073,7 @@
 
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="open-place" data-id="${ph.placeId}">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">${esc(place ? place.name : '照片')}</div>
         <button class="act" data-act="toggle-edit">${S.editing ? '完成' : '调整'}</button>
         <button class="act danger" data-act="del-photo" data-id="${ph.id}">删除</button>
@@ -1876,11 +2087,11 @@
       </div>
       <div class="photobar">
         <button class="btn primary sm" id="btnMark" data-act="toggle-mark">📍 标记</button>
-        <button class="btn sm" id="btnChild" data-act="toggle-child">▭ 子容器</button>
+        <button class="btn sm" id="btnChild" data-act="toggle-child">▭ 子位置</button>
         <button class="btn sm" data-act="replace-photo" data-id="${ph.id}">🔄 换图</button>
       </div>
       <div class="tipline" id="markTip" style="display:none"></div>
-      <p class="hint" id="baseTip" style="margin:10px 2px 0;">点标记看物品详情；在空白处点「标记」或「子容器」再轻点、按住拖框。想换位置、改名或删标记，先点右上「调整」。</p>
+      <p class="hint" id="baseTip" style="margin:10px 2px 0;">点标记看物品详情；在空白处点「标记」或「子位置」再轻点、按住拖框。想换位置、改名或删标记，先点右上「调整」。</p>
       <div class="tipline" id="editTip" style="display:${S.editing ? '' : 'none'}">拖动红点或框调整位置；点它可以重命名、换位置或删除。</div>
     `;
 
@@ -1976,7 +2187,7 @@
     });
   }
 
-  /* 拖出一个矩形：标记物品 或 框出子容器 */
+  /* 拖出一个矩形：标记物品 或 框出子位置 */
   function bindDraw(wrap){
     let st = null;
     const pct = (v, total) => Math.min(100, Math.max(0, (v / total) * 100));
@@ -2164,7 +2375,7 @@
 
   async function onPhotoClick(e){
     if(S.suppressClick){ S.suppressClick = false; return; }
-    if(e.target.closest('.childbox')) return; // 子容器框由全局 open-place 处理
+    if(e.target.closest('.childbox')) return; // 子位置框由全局 open-place 处理
     const dotEl = e.target.closest('.dot, .box');
     const ph = photoById(S.route.id);
     if(!ph) return;
@@ -2224,7 +2435,7 @@
     }
     if(bc){
       bc.classList.toggle('on', S.drawChild);
-      bc.textContent = S.drawChild ? '✕ 取消' : '▭ 子容器';
+      bc.textContent = S.drawChild ? '✕ 取消' : '▭ 子位置';
     }
     if(base) base.style.display = (S.marking || S.drawChild || S.editing) ? 'none' : '';
     if(wrap){
@@ -2349,7 +2560,7 @@
 
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="go-me">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">树状总览</div>
         <button class="act" data-act="tree-copy">复制</button>
       </div>
@@ -2496,6 +2707,11 @@
           <span class="t">状态管理<small>当前状态 ${statAll().filter(s => !s.hist && s.on).length} 个 · 历史状态 ${statAll().filter(s => s.hist && s.on).length} 个</small></span>
           <span class="arrow">›</span>
         </button>
+        <button class="row" data-act="go-tpls">
+          <span class="ico">🏠</span>
+          <span class="t">位置模板<small>${tplAll().length} 套 · 添加位置时能一次建好一整套房间</small></span>
+          <span class="arrow">›</span>
+        </button>
         <button class="row" data-act="open-alerts">
           <span class="ico">🔔</span>
           <span class="t">需要关注<small>保修、失效、待丢弃、丢失、待归位</small></span>
@@ -2546,7 +2762,7 @@
         1. 「添加物品」会一步步问：名称、分类、数量、放在哪、品牌价格保修——不想填的可以跳过<br/>
         2. 位置建得越细越好找：家 › 书房 › 书柜 › 第二层<br/>
         3. 「添加位置」建好抽屉柜子，拍一张照片，再点「标记」标上物品名<br/>
-        4. 抽屉里有收纳盒：点「子容器」把盒子框出来，再点那个框进去接着记<br/>
+        4. 抽屉里有收纳盒：点「子位置」把盒子框出来，再点那个框进去接着记<br/>
         5. 东西挪了位置：物品详情点「换个位置」，或者在照片里点「调整」直接拖<br/>
         6. 卖掉、送人、丢掉：物品详情右上「卖掉 / 送人 / 丢弃」，会归到历史状态<br/>
         7. 衣服这类东西：只拍它自己的全貌，位置可以先留「待归位」<br/>
@@ -2583,6 +2799,7 @@
     else if(r.n === 'form') viewForm();
     else if(r.n === 'cats') viewCats();
     else if(r.n === 'stats') viewStats();
+    else if(r.n === 'tpls') viewTpls();
     else if(r.n === 'alerts') viewAlerts();
     else if(r.n === 'me') viewMe();
   }
@@ -2650,7 +2867,7 @@
           <span class="t">${loose} 件还没选位置<small>去物品详情点「换个位置」就能放进去</small></span>
           <span class="arrow">›</span>
         </button></div>` : ''}
-      <p class="hint">点 ⋯ 可以在这个位置添加物品、加下级位置、改名或删除。</p>
+      <p class="hint">点 ⋯ 可以在这个位置添加物品、加子位置、改名或删除。</p>
     `;
   }
 
@@ -2664,7 +2881,7 @@
         <div class="list" style="box-shadow:none">
           <button class="row" data-m="view"><span class="ico">🔎</span><span class="t">查看详情</span><span class="arrow">›</span></button>
           <button class="row" data-m="additem"><span class="ico">➕</span><span class="t">此位置添加物品</span><span class="arrow">›</span></button>
-          <button class="row" data-m="child"><span class="ico">🗂</span><span class="t">新增下级位置</span><span class="arrow">›</span></button>
+          <button class="row" data-m="child"><span class="ico">🗂</span><span class="t">新增子位置</span><span class="arrow">›</span></button>
           <button class="row" data-m="rename"><span class="ico">✏️</span><span class="t">编辑名称</span><span class="arrow">›</span></button>
           <button class="row" data-m="del"><span class="ico">🗑</span><span class="t" style="color:var(--danger)">删除</span><span class="arrow">›</span></button>
         </div>
@@ -2679,14 +2896,7 @@
         close();
         if(m === 'view') return go({ n: 'place', id: p.id });
         if(m === 'additem') return openForm({ place: p.id });
-        if(m === 'child'){
-          const name = await askText({ title: '新增下级位置', desc: '在「' + p.name + '」里面，比如「上格」「收纳盒 A」。', placeholder: '位置名称', okText: '创建' });
-          if(!name) return;
-          const np = await createPlace(name, { parentId: p.id });
-          S.pop[p.id] = true;
-          go({ n: 'place', id: np.id });
-          return;
-        }
+        if(m === 'child') return newChildPlaceFlow(p.id);
         if(m === 'rename'){
           const name = await askText({ title: '修改名称', value: p.name, placeholder: '位置名称', okText: '保存' });
           if(!name) return;
@@ -2724,7 +2934,7 @@
     };
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="go-me">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">分类管理</div>
         <button class="act" data-act="cat-new">＋ 新建分类</button>
       </div>
@@ -2751,7 +2961,7 @@
     };
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="go-me">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">状态管理</div>
         <button class="act" data-act="stat-new">＋ 新建状态</button>
       </div>
@@ -2761,6 +2971,154 @@
       <div class="mglist">${list.filter(s => s.hist).map(row).join('')}</div>
       <p class="hint">「当前状态」是东西还在你手上的状态；卖掉、送人、扔掉这类归到「历史状态」。</p>
     `;
+  }
+
+  /* ============ 位置模板 ============ */
+  /* 一条 = 一个位置，层级用 / 分隔（「主卧/衣柜/上层」）；逗号、换行分隔多条 */
+  const splitPlaces = raw => Array.from(new Set(String(raw || '')
+    .split(/[\n,，、;；]+/)
+    .map(s => s.replace(/\s*[>›\/\\]+\s*/g, '/').replace(/^\/+|\/+$/g, '').trim())
+    .filter(Boolean))).slice(0, 60);
+  const tplSegs = p => String(p || '').split('/').map(s => s.trim()).filter(Boolean);
+  const tplPathText = p => tplSegs(p).join(' › ');
+
+  function viewTpls(){
+    setTabs('me');
+    $('#topSub').textContent = '位置模板';
+    const list = tplAll();
+    const row = t => {
+      const sc = t.scope || (t.sys ? 'home' : '');
+      const tag = sc === 'home' ? '全屋' : (sc === 'room' ? '单个房间' : '自定义');
+      const ico = t.sys ? (sc === 'home' ? '🏠' : '🚪') : '📐';
+      return `<button class="row" data-act="tpl-menu" data-id="${t.id}">
+      <span class="ico">${ico}</span>
+      <span class="t">${esc(t.name)}<small>${tag} · ${t.places.length} 条：${esc(t.places.slice(0, 4).map(tplPathText).join('、'))}${t.places.length > 4 ? ' 等' : ''}</small></span>
+      <span class="arrow">›</span>
+    </button>`;
+    };
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="back">‹</button>
+        <div class="title">位置模板</div>
+        <button class="act" data-act="tpl-new">＋ 新建</button>
+      </div>
+      <div class="list">${list.map(row).join('')}</div>
+      <p class="hint" style="text-align:left">模板里可以写多级：<b>主卧/衣柜/上层</b>。一层写「厨房」，两层写「厨房/抽屉」。<br/>「全屋」那套从头建；「单个房间」那几套是<b>房间里</b>的格局，进到主卧/次卧这类位置页，再点子位置「＋ 新建」就挂到那个房间下面。<br/>在哪儿用，就从哪儿往下建；已经存在的同名位置会自动跳过。</p>
+    `;
+  }
+
+  async function newTplFlow(editId){
+    const cur = editId ? tplAll().find(t => t.id === editId) : null;
+    const name = await askText({
+      title: cur ? '模板改名' : '新建位置模板',
+      desc: '给这套位置起个名字，比如「出租房」「老家」「露营装备」。',
+      value: cur ? cur.name : '',
+      placeholder: '模板名称',
+      okText: '下一步'
+    });
+    if(!name) return;
+    const raw = await askText({
+      title: '模板里有哪些位置？',
+      desc: '一层写「主卧」；下面还有抽屉就写「主卧/衣柜」；再深就「主卧/衣柜/上层」。逗号或换行分隔多条。',
+      value: cur ? cur.places.join('、') : '',
+      placeholder: '主卧、厨房、卫生间、阳台\n主卧/衣柜、主卧/衣柜/上层',
+      multiline: true,
+      okText: '保存'
+    });
+    if(raw === null) return;
+    const places = splitPlaces(raw);
+    if(!places.length) return toast('至少写一个位置名');
+    if(cur){
+      cur.name = name.trim();
+      cur.places = places;
+    }else{
+      tplAll().push({ id: uid(), name: name.trim(), sys: 0, places: places });
+    }
+    await saveCfg();
+    toast(cur ? '已更新模板' : '已保存模板「' + name.trim() + '」');
+    viewTpls();
+  }
+
+  async function tplMenu(id){
+    const t = tplAll().find(x => x.id === id);
+    if(!t) return;
+    const opts = [
+      { label: '用这个模板建位置', value: 'apply' },
+      { label: '改名字和位置清单', value: 'edit' }
+    ];
+    if(!t.sys) opts.push({ label: '删除模板', value: 'del' });
+    const pick = await askChoice('「' + t.name + '」', '共 ' + t.places.length + ' 条：' + t.places.map(tplPathText).join('、'), opts);
+    if(!pick) return;
+    if(pick === 'apply') return applyTpl(t.id);
+    if(pick === 'edit') return newTplFlow(t.id);
+    if(pick === 'del'){
+      const ok = await askConfirm('删除模板「' + t.name + '」？', '只是删掉这份清单，已经建好的位置和物品都不受影响。', '删除');
+      if(!ok) return;
+      S.cfg.tpls = tplAll().filter(x => x.id !== t.id);
+      await saveCfg();
+      toast('已删除模板');
+      viewTpls();
+    }
+  }
+
+  /* 按模板建位置：支持多级，同一父位置下同名就复用，不动已有数据和照片。
+     parentId 有值时，模板的第一层挂到那个位置下面。 */
+  async function applyTpl(tplId, parentId){
+    const t = tplAll().find(x => x.id === tplId);
+    if(!t) return;
+    const parent = parentId ? placeById(parentId) : null;
+    let made = 0;
+    const ensure = async (name, pid) => {
+      const sibs = S.places.filter(p => (pid ? p.parentId === pid : !p.parentId));
+      const hit = sibs.find(p => p.name === name);
+      if(hit) return hit;
+      const np = await createPlace(name, pid ? { parentId: pid } : null);
+      made++;
+      return np;
+    };
+    for(const line of t.places){
+      const segs = tplSegs(line);
+      if(!segs.length) continue;
+      let base = parent ? parent.id : null;
+      for(const seg of segs){
+        const got = await ensure(seg, base);
+        base = got.id;
+      }
+    }
+    if(!made){
+      toast('这些位置都已经有了');
+    }else{
+      toast('已建好 ' + made + ' 个位置' + (parent ? '，都在「' + parent.name + '」下' : ''));
+    }
+    if(parent) return viewPlace(parent.id);
+    go({ n: 'places' });
+  }
+
+  /* 在某个位置下面新建：可以直接填名字，也可以用模板（模板第一层挂在这个位置下） */
+  async function newChildPlaceFlow(parentId){
+    const p = placeById(parentId);
+    if(!p) return;
+    /* 正站在「主卧」页时，把「主卧」那套排到第一个，直接点就行 */
+    const tpls = tplAll().slice().sort((a, b) => (b.name === p.name ? 1 : 0) - (a.name === p.name ? 1 : 0));
+    let pick = '__one__';
+    if(tpls.length){
+      pick = await askChoice('在「' + p.name + '」里新建', '填个名字建一个，或者用模板一次建好一套子位置。', [
+        { label: '输入名字，建一个', value: '__one__' }
+      ].concat(tpls.map(t => ({ label: tplLabel(t), value: 'tpl:' + t.id }))));
+      if(!pick) return;
+    }
+    if(pick.indexOf('tpl:') === 0) return applyTpl(pick.slice(4), p.id);
+    const name = await askText({
+      title: '新建子位置',
+      desc: '在「' + p.name + '」里面，比如「上格」「收纳盒 A」。想建好几层就一层层来。',
+      placeholder: '位置名称',
+      okText: '创建'
+    });
+    if(!name) return;
+    const np = await createPlace(name, { parentId: p.id });
+    toast('已建好「' + np.name + '」');
+    S.pop[p.id] = true;
+    viewPlace(p.id);
   }
 
   /* ============ 需要关注 ============ */
@@ -2773,7 +3131,7 @@
     const total = list.length + (bAlert ? 1 : 0);
     main.innerHTML = `
       <div class="bar">
-        <button class="back" data-act="go-wall">‹</button>
+        <button class="back" data-act="back">‹</button>
         <div class="title">需要关注 · ${total}</div>
       </div>
       ${total ? `<div class="list alist">
@@ -2984,6 +3342,8 @@
     S.form = null;
     toast(editing ? '已保存' : '已添加「' + name + '」');
     go({ n: 'item', id: it.id });
+    /* 表单已经用完了，把它从返回栈里摘掉（否则保存完再点返回会回到空表单） */
+    S.bs = S.bs.filter(x => !x.r || x.r.n !== 'form');
   }
 
   /* 选择新位置：待归位 / 树 / 新建 */
@@ -3312,6 +3672,9 @@
     const act = t.dataset.act;
     const id = t.dataset.id;
 
+    if(act === 'back') return goBack();
+    /* 点底栏四个 Tab 等于换根，返回栈重来一遍 */
+    if(t.closest('.tabbar')) S.bs.length = 0;
     if(act === 'go-wall') return go({ n: 'wall' });
     if(act === 'go-me') return go({ n: 'me' });
     if(act === 'open-place') return go({ n: 'place', id }, t.dataset.hi ? { hi: t.dataset.hi } : undefined);
@@ -3328,9 +3691,22 @@
     if(act === 'open-items'){
       return go({ n: 'items', filter: id || 'all' });
     }
+    if(act === 'item-filter') return itemFilterPick(id);
+    if(act === 'item-filter-pic'){
+      S.iPic = !S.iPic;
+      return repaintItemFilters();
+    }
+    if(act === 'item-filter-reset'){
+      S.iCat = ''; S.iStat = ''; S.iPlace = ''; S.iPic = false;
+      return repaintItemFilters();
+    }
     if(act === 'go-places') return go({ n: 'places' });
     if(act === 'go-cats') return go({ n: 'cats' });
     if(act === 'go-stats') return go({ n: 'stats' });
+    if(act === 'go-tpls') return go({ n: 'tpls' });
+    if(act === 'tpl-new') return newTplFlow();
+    if(act === 'tpl-menu') return tplMenu(id);
+    if(act === 'add-child-place') return newChildPlaceFlow(id);
     if(act === 'open-alerts') return go({ n: 'alerts' });
     if(act === 'pop-toggle'){
       S.pop[id] = S.pop[id] === false;
@@ -3415,7 +3791,7 @@
     if(act === 'form-save') return saveDraft();
     if(act === 'form-cancel'){
       S.form = null;
-      return go({ n: 'wall' });
+      return goBack();   // 回打开表单的那一页（位置页 / 物品列表 / 首页）
     }
     if(act === 'form-status'){
       if(!S.form) return;
@@ -3519,10 +3895,8 @@
       const ok = await askConfirm('删除「' + it.name + '」？',
         '这个标记' + (np ? '和它的 ' + np + ' 张全貌图' : '') + '会一起删除。', '删除');
       if(!ok) return;
-      const backPhoto = it.photoId;
       const snap = await deleteItem(it.id, { keep: true });
-      if(backPhoto && photoById(backPhoto)) viewPhoto(backPhoto);
-      else go({ n: 'wall' });
+      goBack();   // 回到刚才那一页（物品列表 / 位置图 / 首页）
       toast('已删除「' + it.name + '」', { label: '撤销', run: async () => {
         await restoreItem(snap);
         toast('已恢复');
@@ -3580,7 +3954,7 @@
       if(!ok) return;
       await deletePlace(id);
       toast('已删除');
-      go({ n: 'wall' });
+      goBack();   // 回刚才那一页（位置列表 / 父位置），别直接甩回首页
       return;
     }
     if(act === 'bulk-add'){
@@ -3588,7 +3962,7 @@
       if(!p) return;
       const raw = await askText({
         title: '批量添加物品',
-        desc: '用逗号或换行分开，一次加多件。加进来之后不用在照片上定位，会在这个容器里列出来。',
+        desc: '用逗号或换行分开，一次加多件。加进来之后不用在照片上定位，会在这个位置里列出来。',
         placeholder: '例如：螺丝刀, 电池, 胶带\n也可以一行一个',
         okText: '添加',
         multiline: true
@@ -3677,7 +4051,7 @@
       if(!ph) return;
       const kids = childPlacesOfPhoto(id).length;
       const ok = await askConfirm('删除这张照片？', '照片上的 ' + itemsOfPhoto(id).length + ' 个标记'
-        + (kids ? '、以及 ' + kids + ' 个子容器（连它们里面的照片和物品）' : '') + '都会一起删除。', '删除');
+        + (kids ? '、以及 ' + kids + ' 个子位置（连它们里面的照片和物品）' : '') + '都会一起删除。', '删除');
       if(!ok) return;
       const placeId = ph.placeId;
       await deletePhoto(id);
