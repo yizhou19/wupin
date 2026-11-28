@@ -1,6 +1,6 @@
 /* 物品归宿 Service Worker
    策略：缓存优先 + 后台更新。断网也能打开；每次联网时悄悄换成新版本。 */
-const CACHE = 'wupin-5c4c905b';
+const CACHE = 'wupin-c8a04222';
 
 self.addEventListener('install', () => self.skipWaiting());
 
