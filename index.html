@@ -55,6 +55,12 @@
   .searchbar input::placeholder{color:#9aa1ad;}
   .searchbar .clear{font-size:13px; color:var(--sub); padding:6px;}
 
+  /* 物品页顶部切换：搜索 / 树状总览 */
+  .seg{display:flex; gap:4px; background:#e9edf2; border-radius:12px; padding:4px; margin:0 0 12px;}
+  .seg button{flex:1 1 0; height:34px; border-radius:9px; background:none; font-size:13.5px; font-weight:600;
+    color:var(--sub); display:flex; align-items:center; justify-content:center; gap:5px;}
+  .seg button.on{background:var(--card); color:var(--brand); box-shadow:0 1px 4px rgba(16,24,40,.1);}
+
   /* ---------- 位置网格 ---------- */
   .grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;}
   .pcard{
@@ -375,8 +381,16 @@
   .steps .sbar{display:block; flex:1; height:4px; border-radius:99px; background:#e7eaf0;}
   .picklist{max-height:46vh; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:8px -4px 0;
     border:1px solid var(--line); border-radius:12px;}
-  .picklist .row{border-bottom:1px solid var(--line);} 
+  /* 一行一项，行高压到 46 左右：位置 / 分类条目多的时候一屏能看十来条 */
+  .picklist .row{border-bottom:1px solid var(--line); padding-top:9px; padding-bottom:9px; gap:10px;}
+  .picklist .row .ico{flex:0 0 26px; width:26px; height:26px; border-radius:8px; font-size:14px;}
+  .picklist .row .t{font-size:14px;}
+  .picklist .row .n{flex:0 0 auto; font-size:11.5px; color:var(--sub);}
+  .picklist .row .arrow:not(:empty){color:var(--brand); font-weight:700;}
   .picklist .row:last-child{border-bottom:0;}
+  /* 不能选的位置（自身和自己的下级）压暗，点了也没反应 */
+  .picklist .row.off{opacity:.34; background:var(--bg);}
+  .picklist .row.off .ico{filter:grayscale(1);}
   .steps .sbar.on{background:var(--brand);}
   .steps .stxt{font-size:12px; color:var(--sub); margin-left:4px; flex:0 0 auto;}
   .formbar{position:sticky; bottom:0; display:flex; gap:10px; padding:10px 0 calc(10px + var(--safe-b));
@@ -491,16 +505,26 @@
   .zoom{
     position:fixed; inset:0; z-index:55; background:#000;
     display:flex; align-items:center; justify-content:center; animation:fade .16s ease;
+    touch-action:none; overflow:hidden;   /* 左右滑动用来翻图，别让浏览器拿去滚动/缩放 */
   }
-  .zoom img{max-width:100%; max-height:100%; object-fit:contain;}
+  .zoom img{max-width:100%; max-height:100%; object-fit:contain; will-change:transform;}
+  .zoom img.dragging{transition:none;}
+  .zoom img.anim{transition:transform .18s ease;}
+  .zoom .znote{
+    position:absolute; left:16px; right:16px; bottom:calc(80px + env(safe-area-inset-bottom, 0px));
+    color:#fff; font-size:13px; line-height:1.5; text-align:center;
+    background:rgba(0,0,0,.5); border-radius:10px; padding:7px 12px;
+    max-height:5.6em; overflow:hidden;
+  }
+  .zoom .znote:empty{display:none;}
   .zoom .x{
     position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); right:18px;
     width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.16);
     color:#fff; font-size:16px; line-height:34px; text-align:center;
   }
   .zoom .zbar{
-    position:absolute; left:0; right:0; bottom:calc(18px + env(safe-area-inset-bottom, 0px));
-    display:flex; gap:10px; justify-content:center;
+    position:absolute; left:10px; right:10px; bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+    display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
   }
   .zoom .zbar button{
     height:42px; padding:0 18px; border-radius:99px; font-size:13.5px;
@@ -529,6 +553,13 @@
   .pg .cv{
     position:absolute; left:6px; top:6px; padding:2px 7px; border-radius:7px;
     background:rgba(17,20,24,.66); color:#fff; font-size:10.5px; line-height:1.5;
+  }
+  /* 图片说明：压在图片下沿，一行省略 */
+  .pg .pgn{
+    position:absolute; left:0; right:0; bottom:0; padding:12px 6px 4px; text-align:left;
+    background:linear-gradient(transparent, rgba(0,0,0,.66)); color:#fff;
+    font-size:10px; line-height:1.35;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
   .pg.add{
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
@@ -576,6 +607,7 @@
     iStat: '',           // 物品页筛选：状态（'' = 全部）
     iPlace: '',          // 物品页筛选：位置（'' = 全部，'__none__' = 待归位）
     iPic: false,         // 物品页筛选：只看有全貌图的
+    iView: 'search',     // 物品页视图：'search' 搜索列表 / 'tree' 树状总览
     marking: false,
     editing: false,
     drawChild: false,
@@ -792,9 +824,6 @@
   const catAll = () => cfg().cats;
   const statAll = () => cfg().stats;
   const tplAll = () => cfg().tpls;
-  /* 弹层里的模板选项文案：房间内的那几套标注一下，免得在首页直接建出「衣柜」 */
-  const tplLabel = t => '用模板「' + t.name + '」建 ' + t.places.length + ' 条'
-    + (t.scope === 'room' ? ' · 房间内格局' : '');
   // 已启用的分类名（物品身上存着的值即使被关掉也要能显示）
   function catOptions(cur){
     const list = catAll().filter(c => c.on).map(c => c.name);
@@ -945,6 +974,72 @@
     await dbPut('places', p);
     S.places.push(p);
     return p;
+  }
+
+  /* 这个位置连同所有下级位置（用来禁止把位置挪进自己里面） */
+  function subtreeIds(pid){
+    const out = [pid];
+    for(let i = 0; i < out.length; i++) childPlacesOf(out[i]).forEach(k => out.push(k.id));
+    return out;
+  }
+  /* 真的挪：只改层级。照片和物品都挂在这个位置 id 上，会自然跟着走 */
+  async function movePlace(placeId, newParentId){
+    const p = placeById(placeId);
+    if(!p) return false;
+    const pid = newParentId || null;
+    if((p.parentId || null) === pid) return false;
+    if(pid && (!placeById(pid) || subtreeIds(placeId).indexOf(pid) >= 0)) return false;
+    p.parentId = pid;
+    /* 原来框在上级照片上的那个框，换到别的上级下就没意义了，去掉 */
+    delete p.parentPhotoId;
+    delete p.box;
+    await dbPut('places', p);
+    return true;
+  }
+  /* 换个上级：跟物品「换个位置」同一个树形弹层，自己和自己里面的位置压暗不可选 */
+  async function movePlaceFlow(placeId){
+    const p = placeById(placeId);
+    if(!p) return;
+    const inside = new Set(subtreeIds(placeId));
+    const oldParent = p.parentId || null;
+    const oldPhoto = p.parentPhotoId || null;
+    const oldBox = p.box || null;
+
+    const own = itemsOfPlace(placeId).length;
+    const kidN = inside.size - 1;
+    const pick = await placePicker(oldParent, {
+      title: '选择新位置',
+      desc: '点哪个位置，「' + p.name + '」就挂到它下面'
+        + (own || kidN ? '，里面的 ' + own + ' 件物品' + (kidN ? '、' + kidN + ' 个子位置' : '') + '跟着一起走' : '')
+        + '。变灰的是它自己和它里面的位置，不能选。',
+      rootIcon: '🗂',
+      rootLabel: '最外层（不挂在任何位置下）',
+      disabled: inside,
+      hideNew: true
+    });
+    if(!pick || pick.create) return;
+
+    const newPid = pick.placeId || null;
+    if(newPid === oldParent){
+      return toast(newPid ? '已经挂在「' + ((placeById(newPid) || {}).name || '那个位置') + '」下面了' : '已经在最外层了');
+    }
+    if(!(await movePlace(placeId, newPid))) return toast('没能移动，位置没变');
+    const undo = async () => {
+      const cur = placeById(placeId);
+      if(!cur) return;
+      cur.parentId = oldParent;
+      if(oldPhoto) cur.parentPhotoId = oldPhoto;
+      if(oldBox) cur.box = oldBox;
+      await dbPut('places', cur);
+      render();
+      toast('已撤销');
+    };
+    render();
+    const dup = S.places.some(k => k.id !== placeId && k.name === p.name
+      && (newPid ? k.parentId === newPid : !k.parentId));
+    const newName = newPid ? ((placeById(newPid) || {}).name || '那个位置') : '最外层';
+    toast('已挂到「' + newName + '」' + (dup ? '，那里还有一个同名位置' : ''),
+      { label: '撤销', run: undo });
   }
 
   async function addPhotos(placeId, files){
@@ -1149,6 +1244,39 @@
     });
   }
 
+  /* 紧凑列表选择：一行一项，适合分类 / 位置这种可能几十项的清单
+     items：{ value, label, sub, icon, depth, checked }，选完返回 value 字符串 */
+  function askList(title, desc, items){
+    return new Promise(resolve => {
+      const host = sheetHost();
+      host.innerHTML = `
+        <div class="sheet-bg"></div>
+        <div class="sheet">
+          <h3>${esc(title)}</h3>
+          ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+          <div class="picklist">
+            ${items.map(o => `
+              <button class="row" data-v="${esc(String(o.value))}" style="border-radius:10px; padding-left:${14 + (o.depth || 0) * 18}px">
+                <span class="ico">${esc(o.icon || '·')}</span>
+                <span class="t">${esc(o.label)}</span>
+                ${o.sub ? `<span class="n">${esc(o.sub)}</span>` : ''}
+                <span class="arrow">${o.checked ? '✓' : ''}</span>
+              </button>`).join('')}
+          </div>
+          <div class="btns" style="margin-top:10px">
+            <button class="btn" data-sheet="cancel">取消</button>
+          </div>
+        </div>`;
+      host.classList.add('on');
+      const close = val => { host.classList.remove('on'); host.innerHTML = ''; resolve(val); };
+      host.querySelectorAll('[data-v]').forEach(b => {
+        b.addEventListener('click', () => close(b.dataset.v));
+      });
+      host.querySelector('[data-sheet="cancel"]').addEventListener('click', () => close(null));
+      host.querySelector('.sheet-bg').addEventListener('click', () => close(null));
+    });
+  }
+
   function askConfirm(title, desc, okText){
     return new Promise(resolve => {
       const host = sheetHost();
@@ -1179,6 +1307,20 @@
     });
   }
   const sameRoute = (a, b) => !!a && !!b && a.n === b.n && a.id === b.id && (a.filter || '') === (b.filter || '');
+
+  /* 直接把某一页画出来（不碰返回栈）。返回、兜底都走这里，
+     不经过 go() 就不会反复往栈里压页——之前两个页面互相跳就是这么来的。 */
+  function showRoute(route, keepScroll){
+    S.route = route;
+    S.marking = false;
+    S.drawChild = false;
+    S.editing = false;
+    S.pendingMove = null;
+    S.hi = null;
+    render();
+    if(!keepScroll) window.scrollTo({ top: 0 });
+  }
+
   function go(route, keep){
     const prev = S.route;
     const top = S.bs[S.bs.length - 1];
@@ -1202,38 +1344,44 @@
   /* 左上角「‹」：记住从哪儿来就回哪儿去（连滚动位置一起），
      没记住（刚刷新/直接打开）就按页面层级往上走一级，不要一律甩回首页。 */
   function goBack(){
-    const hit = S.bs.pop();
+    let hit = S.bs.pop();
+    /* 跳过和当前页一样的栈项：保证每按一次都真的换页，不会看起来在原地来回 */
+    while(hit && S.route && sameRoute(hit.r, S.route) && S.bs.length) hit = S.bs.pop();
     if(hit){
-      const prev = hit.r || { n: 'wall' };
-      S.route = prev;
-      S.marking = false;
-      S.drawChild = false;
-      S.editing = false;
-      S.pendingMove = null;
-      S.hi = null;
-      render();
+      showRoute(hit.r || { n: 'wall' }, true);
       const y = hit.y || 0;
       if(y) requestAnimationFrame(() => window.scrollTo({ top: y }));
+      else window.scrollTo({ top: 0 });
       return;
     }
+    /* 栈空了：按层级往上走一级，同样不压栈 */
     const r = S.route || { n: 'wall' };
+    let up = { n: 'wall' };
     if(r.n === 'place'){
       const p = placeById(r.id);
-      if(p && p.parentId && placeById(p.parentId)) return go({ n: 'place', id: p.parentId });
-      return go({ n: 'places' });
-    }
-    if(r.n === 'photo'){
+      up = (p && p.parentId && placeById(p.parentId)) ? { n: 'place', id: p.parentId } : { n: 'places' };
+    }else if(r.n === 'photo'){
       const ph = photoById(r.id);
-      if(ph && ph.placeId && placeById(ph.placeId)) return go({ n: 'place', id: ph.placeId });
-      return go({ n: 'wall' });
-    }
-    if(r.n === 'item'){
+      up = (ph && ph.placeId && placeById(ph.placeId)) ? { n: 'place', id: ph.placeId } : { n: 'wall' };
+    }else if(r.n === 'item'){
       const it = itemById(r.id);
-      if(it && it.photoId && photoById(it.photoId)) return go({ n: 'photo', id: it.photoId, focus: it.id });
-      return go({ n: 'wall' });
+      up = (it && it.photoId && photoById(it.photoId)) ? { n: 'photo', id: it.photoId, focus: it.id } : { n: 'items' };
+    }else if(r.n === 'cats' || r.n === 'stats' || r.n === 'tpls' || r.n === 'tree' || r.n === 'alerts'){
+      up = { n: 'me' };
     }
-    if(r.n === 'cats' || r.n === 'stats' || r.n === 'tpls' || r.n === 'tree' || r.n === 'alerts') return go({ n: 'me' });
-    return go({ n: 'wall' });
+    showRoute(up);
+  }
+
+  /* 记录没了（删掉了 / 备份里没有）：就地提示 + 返回按钮。
+     不偷偷跳转，否则「返回」和跳转会互相抵消，在两个页面之间来回。 */
+  function gonePage(what){
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="back">‹</button>
+        <div class="title">${esc(what)}</div>
+      </div>
+      <div class="empty"><div class="big">🫥</div><h3>这个${esc(what)}已经不在了</h3>
+        <p>可能刚被删掉，或者导入的备份里没有它。<br/>点左上角 ‹ 返回上一页。</p></div>`;
   }
 
   function exitEditMode(){
@@ -1402,12 +1550,29 @@
   }
 
   /* 搜索：把一件物品所有可搜的字段拼成一串，多词同时命中才算匹配 */
-  function itemHay(it){
+  const itemNotes = it => itemPics(it.id).map(p => (p.note || '').trim()).filter(Boolean);
+  function itemBase(it){
     const parts = [it.name || '', it.cat || '', statName(it), it.brand || '', it.model || '',
       it.color || '', it.spec || '', it.sn || '', it.note || '', it.cond || ''];
     if(it.tags && it.tags.length) parts.push(it.tags.join(' '));
     if(it.placeId){ const p = placeById(it.placeId); if(p) parts.push(pathText(p.id)); }
+    return parts.join(' ');
+  }
+  function itemHay(it){
+    const parts = [itemBase(it)];
+    const notes = itemNotes(it);
+    if(notes.length) parts.push(notes.join(' '));
     return parts.join(' ').toLowerCase();
+  }
+  /* 只靠“图片说明”才搜到的，返回命中的那张图和说明，用来在结果里解释为什么搜到了 */
+  function noteHit(it, terms){
+    const pics = itemPics(it.id).filter(p => (p.note || '').trim());
+    if(!pics.length) return null;
+    const base = itemBase(it).toLowerCase();
+    if(terms.every(t => base.includes(t))) return null;
+    const miss = terms.filter(t => !base.includes(t));
+    const hit = pics.find(p => { const lx = p.note.toLowerCase(); return miss.some(t => lx.includes(t)); });
+    return hit ? { id: hit.id, text: hit.note.trim() } : null;
   }
   const parseTerms = q => String(q || '').trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean);
   const matchItem = (it, terms) => {
@@ -1458,6 +1623,7 @@
         const ph = photoById(it.photoId);
         const place = it.placeId ? placeById(it.placeId) : (ph ? placeById(ph.placeId) : null);
         const th = pic ? S.thumbs.get(pic.id) : (ph ? S.thumbs.get(ph.id) : '');
+        const nhit = noteHit(it, terms);
         return `
           <button class="pcard" style="display:flex; align-items:center; gap:12px; padding:8px; width:100%; margin-bottom:8px; text-align:left;"
                   data-act="open-item" data-id="${it.id}">
@@ -1472,6 +1638,10 @@
                 ${pic ? '全貌图 ' + pics.length + ' 张 · 点开看全貌'
                   : (ph ? '没有全貌图 · 点开跳到这张位置图并高亮' : '还没有全貌图，点开补一张')} →
               </div>
+              ${nhit ? `<div class="pnote" style="font-size:11.5px; color:var(--sub); margin-top:5px; display:flex; gap:6px; align-items:center">
+                <span style="min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">📝 ${esc(nhit.text)}</span>
+                <span data-act="zoom-pic" data-id="${nhit.id}" style="flex:0 0 auto; color:var(--brand)">看这张 ›</span>
+              </div>` : ''}
             </div>
           </button>`;
       }).join('');
@@ -1485,7 +1655,7 @@
 
   function viewPlace(placeId){
     const p = placeById(placeId);
-    if(!p) return go({ n: 'wall' });
+    if(!p) return gonePage('位置');
     setTabs('wall');
     $('#topSub').textContent = '位置详情';
     const photos = photosOfPlace(placeId);
@@ -1512,6 +1682,7 @@
         <button class="back" data-act="back">‹</button>
         <div class="title">${esc(p.name)}</div>
         <button class="act" data-act="rename-place" data-id="${p.id}">改名</button>
+        <button class="act" data-act="move-place" data-id="${p.id}">移动</button>
         <button class="act danger" data-act="del-place" data-id="${p.id}">删除</button>
       </div>
       ${path.length > 1 ? `<div class="path">${path.map((n, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-act="open-place" data-id="${n.id}">${esc(n.name)}</button>`).join('')}</div>` : ''}
@@ -1653,7 +1824,7 @@
   /* 物品详情：物品自己的全貌图 + 它放在哪 */
   function viewItem(itemId){
     const it = itemById(itemId);
-    if(!it) return go({ n: 'wall' });
+    if(!it) return gonePage('物品');
     setTabs('items');
     $('#topSub').textContent = '物品详情';
     const pics = itemPics(itemId);
@@ -1704,9 +1875,11 @@
         ${pics.map(p => {
           const th = S.thumbs.get(p.id);
           const isCover = cover && p.id === cover.id;
+          const nt = (p.note || '').trim();
           return `<button class="pg" data-act="zoom-pic" data-id="${p.id}">
             <div class="im" ${th ? `style="background-image:url('${th}')"` : ''}></div>
             ${isCover ? `<span class="cv">封面</span>` : ''}
+            ${nt ? `<span class="pgn">${esc(nt)}</span>` : ''}
           </button>`;
         }).join('')}
         <button class="pg add" data-act="add-item-pic" data-id="${it.id}">
@@ -1714,7 +1887,7 @@
         </button>
       </div>
       ${pics.length
-        ? `<p class="hint" style="margin:2px 2px 0; text-align:left">从相册选的时候可以一次勾好几张。点图看大图，能设为封面或删掉那一张。</p>`
+        ? `<p class="hint" style="margin:2px 2px 0; text-align:left">从相册选的时候可以一次勾好几张。点图看大图，左右滑动翻下一张，可以设封面、写说明或删掉那一张。</p>`
         : `<div class="tipline">一格格的东西也能合成一条记录——比如「春季裤子」，把几条裤子各拍一张传进来。</div>`}
 
       <div class="section-title"><span>状态</span>
@@ -1799,7 +1972,8 @@
   }
 
   async function itemFilterPick(kind){
-    const opts = [];
+    const items = [];
+    const total = S.items.length;
     if(kind === 'cat'){
       const cnt = new Map();
       S.items.forEach(it => { const k = it.cat || ''; cnt.set(k, (cnt.get(k) || 0) + 1); });
@@ -1809,28 +1983,38 @@
         if((cnt.get(c.name) || 0) > 0 && names.indexOf(c.name) < 0) names.push(c.name);
       });
       S.items.forEach(it => { if(it.cat && names.indexOf(it.cat) < 0) names.push(it.cat); });
-      opts.push({ label: '不限分类 · ' + S.items.length + ' 件', value: '__all__' });
-      names.forEach(n => opts.push({ label: n + ' · ' + (cnt.get(n) || 0) + ' 件', value: n }));
-      opts.push({ label: '未分类 · ' + (cnt.get('') || 0) + ' 件', value: NONE });
+      items.push({ value: '__all__', icon: '🏷', label: '不限分类', sub: '全部 ' + total + ' 件', checked: !S.iCat });
+      names.forEach(n => items.push({
+        value: n, icon: '🏷', label: n, sub: (cnt.get(n) || 0) + ' 件', checked: S.iCat === n
+      }));
+      items.push({ value: NONE, icon: '📦', label: '未分类', sub: (cnt.get('') || 0) + ' 件', checked: S.iCat === NONE });
     } else if(kind === 'stat'){
       const cnt = id => S.items.filter(it => (it.status || 'in-use') === id).length;
-      opts.push({ label: '不限状态 · ' + S.items.length + ' 件', value: '__all__' });
-      statAll().forEach(s => opts.push({
-        label: (s.hist ? '历史 · ' : '') + s.name + ' · ' + cnt(s.id) + ' 件',
-        value: s.id
+      items.push({ value: '__all__', icon: '🚩', label: '不限状态', sub: '全部 ' + total + ' 件', checked: !S.iStat });
+      statAll().forEach(s => items.push({
+        value: s.id, icon: s.hist ? '🗄' : '🟢',
+        label: s.name + (s.hist ? ' · 历史' : ''),
+        sub: cnt(s.id) + ' 件',
+        checked: S.iStat === s.id
       }));
     } else {
-      opts.push({ label: '不限位置 · ' + S.items.length + ' 件', value: '__all__' });
-      opts.push({ label: '待归位 · ' + S.items.filter(it => !it.placeId).length + ' 件', value: NONE });
-      /* 只列真正有东西的位置，不然几十个空位置要把弹层刷几屏；名字带上级，同名不混 */
+      items.push({ value: '__all__', icon: '🗂', label: '不限位置', sub: '全部 ' + total + ' 件', checked: !S.iPlace });
+      items.push({
+        value: NONE, icon: '📥', label: '待归位',
+        sub: S.items.filter(it => !it.placeId).length + ' 件', checked: S.iPlace === NONE
+      });
+      /* 只列真正有东西的位置，不然几十个空位置要把弹层刷几屏；按层级缩进，同名的也分得清 */
       placePickList().forEach(p => {
         const n = itemsUnderPlace(p.id);
         if(!n) return;
-        opts.push({ label: (S.iPlace === p.id ? '✓ ' : '') + pathText(p.id) + ' · ' + n + ' 件', value: p.id });
+        items.push({
+          value: p.id, icon: p.depth ? '↳' : '🏠', depth: p.depth,
+          label: p.name, sub: n + ' 件', checked: S.iPlace === p.id
+        });
       });
     }
     const titles = { cat: '按分类看', stat: '按状态看', place: '按位置看' };
-    const pick = await askChoice(titles[kind], '选一个条件；选「不限」就是去掉这个条件。', opts);
+    const pick = await askList(titles[kind], '点一行就筛好了；再点一次筛选条可以换条件。', items);
     if(!pick) return;
     const val = pick === '__all__' ? '' : pick;
     if(kind === 'cat') S.iCat = val;
@@ -1839,29 +2023,34 @@
     repaintItemFilters();
   }
 
-  /* 全部物品：衣服多了以后的主要浏览入口 */
-  function viewItems(filter){
+  /* 全部物品：衣服多了以后的主要浏览入口。上面两个视图：搜索列表（默认）/ 树状总览 */
+  function viewItems(){
     setTabs('items');
     $('#topSub').textContent = '物品总览';
-    /* 每次进来自带一个筛选：all=全部，pic=只看有全貌图，noplace=待归位 */
-    S.iCat = ''; S.iStat = '';
-    S.iPic = filter === 'pic';
-    S.iPlace = filter === 'noplace' ? NONE : '';
+    const tree = S.iView === 'tree';
 
     main.innerHTML = `
       <div class="bar">
         <button class="back" data-act="back">‹</button>
         <div class="title">全部物品</div>
-        <button class="act" data-act="new-item">新增</button>
+        ${tree
+          ? `<button class="act" data-act="tree-copy">复制</button>`
+          : `<button class="act" data-act="new-item">新增</button>`}
       </div>
+      <div class="seg">
+        <button class="${tree ? '' : 'on'}" data-act="items-view" data-id="search">🔍 搜索</button>
+        <button class="${tree ? 'on' : ''}" data-act="items-view" data-id="tree">🌳 树状总览</button>
+      </div>
+      ${tree ? treeBody() : `
       <div class="searchbar" style="margin:0 0 10px">
         <span class="ico">🔍</span>
         <input id="iq" inputmode="search" enterkeyhint="search" placeholder="搜物品、品牌、型号、标签" value="${esc(S.iq)}" />
         <button class="clear" id="iqClear" style="${S.iq ? '' : 'display:none'}">清除</button>
       </div>
       <div class="chips" id="ifchips">${itemFilterChips()}</div>
-      <div id="ilist"></div>
+      <div id="ilist"></div>`}
     `;
+    if(tree) return;
     wireItemSearch();
     paintItems();
   }
@@ -1933,16 +2122,37 @@
     </button>`;
   }
 
+  /* 新建位置统一入口：先问「建一个 / 用模板」，选了模板再挑哪一套 */
+  async function askPlaceMode(parentId){
+    const p = parentId ? placeById(parentId) : null;
+    const tpls = tplAll().slice();
+    /* 站在「主卧」页时，把「主卧」那套排到第一个 */
+    if(p) tpls.sort((a, b) => (b.name === p.name ? 1 : 0) - (a.name === p.name ? 1 : 0));
+    const opts = [{ label: '输入名字，建一个', value: '__one__' }];
+    if(tpls.length) opts.push({ label: '用模板建 · 共 ' + tpls.length + ' 套', value: '__tpl__' });
+    const pick = await askChoice(
+      p ? '在「' + p.name + '」里新建' : '添加位置',
+      p ? '填个名字建一个，或者用模板一次建好一套子位置。'
+        : '建一个，还是用模板一次建好一套（模板里有多级位置，会一层层建出来）？',
+      opts
+    );
+    if(!pick) return null;
+    if(pick === '__one__') return { kind: 'one' };
+    if(pick !== '__tpl__') return { kind: 'tpl', id: pick.slice(4) };
+    const ch = await askChoice('用哪套模板', '一次把整套位置建出来；已经存在的同名位置会自动跳过。',
+      tpls.map(t => ({
+        label: t.name + ' · ' + t.places.length + ' 条'
+          + (t.scope === 'room' ? ' · 房间内格局' : (t.scope === 'home' ? ' · 全屋' : '')),
+        value: 'tpl:' + t.id
+      })));
+    if(!ch) return null;
+    return { kind: 'tpl', id: ch.slice(4) };
+  }
+
   async function newPlaceFlow(){
-    const tpls = tplAll();
-    let pick = '__one__';
-    if(tpls.length){
-      pick = await askChoice('添加位置', '建一个，还是用模板一次建好一套（模板里的多级位置会一层层建出来）？', [
-        { label: '输入名字，建一个', value: '__one__' }
-      ].concat(tpls.map(t => ({ label: tplLabel(t), value: 'tpl:' + t.id }))));
-      if(!pick) return;
-    }
-    if(pick.indexOf('tpl:') === 0) return applyTpl(pick.slice(4));
+    const got = await askPlaceMode(null);
+    if(!got) return;
+    if(got.kind === 'tpl') return applyTpl(got.id);
     const name = await askText({
       title: '新建位置',
       desc: '写得具体一点更好找，比如「玄关抽屉」「衣柜顶层」。不拍照也能用，先把里面的东西列出来。',
@@ -1968,7 +2178,7 @@
     return d;
   }
 
-  /* 物品全貌图大图浏览：左右翻页 / 设封面 / 删单张 */
+  /* 物品全貌图大图浏览：左右滑动翻页 / 每张写说明 / 设封面 / 删单张 */
   async function openGallery(itemId, startId){
     const it = itemById(itemId);
     const pics = itemPics(itemId);
@@ -1976,10 +2186,12 @@
 
     const d = document.createElement('div');
     d.className = 'zoom';
-    d.innerHTML = `<img id="zimg" alt="" /><span class="x">✕</span><span class="zpage"></span>
+    d.innerHTML = `<img id="zimg" alt="" draggable="false" /><span class="x">✕</span><span class="zpage"></span>
       <button class="znav l" data-zact="prev">‹</button>
       <button class="znav r" data-zact="next">›</button>
+      <div class="znote"></div>
       <div class="zbar">
+        <button data-zact="note">✎ 写说明</button>
         <button data-zact="cover">设为封面</button>
         <button data-zact="del" class="danger">删除这张</button>
       </div>`;
@@ -1987,15 +2199,24 @@
 
     const img = d.querySelector('#zimg');
     const page = d.querySelector('.zpage');
+    const noteEl = d.querySelector('.znote');
+    const noteBtn = d.querySelector('[data-zact="note"]');
     const prev = d.querySelector('[data-zact="prev"]');
     const next = d.querySelector('[data-zact="next"]');
     const coverBtn = d.querySelector('[data-zact="cover"]');
-    const urls = {};
+    const urls = new Map();
     let idx = Math.max(0, pics.findIndex(p => p.id === startId));
 
+    /* 按图片 id 缓存（不能按序号，删掉一张后序号会错位） */
     const urlOf = async i => {
-      if(!urls[i]) urls[i] = await fullUrl(pics[i].id);
-      return urls[i];
+      const pid = pics[i].id;
+      if(!urls.has(pid)) urls.set(pid, await fullUrl(pid));
+      return urls.get(pid);
+    };
+    const paintNote = () => {
+      const txt = ((pics[idx] && pics[idx].note) || '').trim();
+      noteEl.textContent = txt;
+      noteBtn.textContent = txt ? '✎ 改说明' : '✎ 写说明';
     };
     const show = async i => {
       idx = Math.max(0, Math.min(pics.length - 1, i));
@@ -2004,22 +2225,39 @@
       next.style.visibility = idx === pics.length - 1 ? 'hidden' : 'visible';
       const cur = pics[idx];
       coverBtn.style.display = (it.coverPic ? it.coverPic === cur.id : idx === 0) ? 'none' : '';
+      paintNote();
+      img.classList.remove('anim');
+      img.style.transform = '';
       const u = await urlOf(idx);
       if(u) img.src = u;
     };
 
-    let sx = 0, sy = 0, touching = false;
+    /* 手指/鼠标左右拖：跟手位移 → 松手翻页或者回弹 */
+    let sx = 0, sy = 0, dx = 0, dy = 0, dragging = false;
+    const settle = () => { img.classList.remove('dragging'); img.classList.add('anim'); img.style.transform = ''; };
     d.addEventListener('pointerdown', e => {
       if(e.target.closest('[data-zact]')) return;
-      sx = e.clientX; sy = e.clientY; touching = true;
+      sx = e.clientX; sy = e.clientY; dx = dy = 0; dragging = true;
+      img.classList.remove('anim'); img.classList.add('dragging');
     });
-    d.addEventListener('pointerup', e => {
-      if(!touching) return;
-      touching = false;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if(Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) return show(idx + (dx < 0 ? 1 : -1));
-      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) d.remove();
+    d.addEventListener('pointermove', e => {
+      if(!dragging) return;
+      dx = e.clientX - sx; dy = e.clientY - sy;
+      if(Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10){ img.style.transform = ''; return; }  // 竖着划不算翻页
+      let x = dx;
+      if((idx === 0 && x > 0) || (idx === pics.length - 1 && x < 0)) x *= .32;  // 到头了给点阻尼
+      img.style.transform = x ? `translateX(${x}px)` : '';
     });
+    d.addEventListener('pointerup', () => {
+      if(!dragging) return;
+      dragging = false;
+      const far = Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy);
+      const tap = Math.abs(dx) < 8 && Math.abs(dy) < 8;
+      settle();
+      if(far) return show(idx + (dx < 0 ? 1 : -1));
+      if(tap) d.remove();   // 轻点一下空白就关掉
+    });
+    d.addEventListener('pointercancel', () => { if(dragging){ dragging = false; settle(); } });
 
     d.addEventListener('click', async e => {
       const b = e.target.closest('[data-zact]');
@@ -2028,6 +2266,25 @@
       if(a === 'prev') return show(idx - 1);
       if(a === 'next') return show(idx + 1);
       const cur = pics[idx];
+      if(a === 'note'){
+        const v = await askText({
+          title: '这张图的说明',
+          desc: '写点能帮你认出来的话，比如「衣柜上层左半边」「正面细节」。以后在首页搜这句话，也能找到这件物品。',
+          placeholder: '比如：衣柜上层，左边三件是羊绒',
+          value: cur.note || '',
+          multiline: true, allowEmpty: true, okText: '保存'
+        });
+        if(v == null) return;
+        cur.note = v.trim();
+        await dbPut('photos', cur);
+        paintNote();   // 说明区立刻变成新内容（清空就是消失），不再弹 toast 遮挡
+        if(S.route.n === 'item' && S.route.id === itemId){
+          const y = window.scrollY;
+          viewItem(itemId);
+          window.scrollTo({ top: y });
+        }
+        return;
+      }
       if(a === 'cover'){
         it.coverPic = cur.id;
         await dbPut('items', it);
@@ -2064,7 +2321,7 @@
 
   async function viewPhoto(photoId, focusId){
     const ph = photoById(photoId);
-    if(!ph) return go({ n: 'wall' });
+    if(!ph) return gonePage('照片');
     const place = placeById(ph.placeId);
     setTabs('wall');
     $('#topSub').textContent = place ? place.name : '照片';
@@ -2510,9 +2767,8 @@
     setTimeout(() => { ta.focus(); try{ ta.select(); }catch(e){} }, 120);
   }
 
-  function viewTree(){
-    setTabs('me');
-    $('#topSub').textContent = '全部东西的文字清单';
+  /* 树状总览的内容（不含顶部栏）：物品页的「树状总览」视图和独立路由共用 */
+  function treeBody(){
     const rows = [];
     const walk = (pid, depth) => {
       const p = placeById(pid);
@@ -2557,14 +2813,10 @@
     };
 
     const anyOpen = S.places.some(p => TREE_OPEN[p.id]);
-
-    main.innerHTML = `
-      <div class="bar">
-        <button class="back" data-act="back">‹</button>
-        <div class="title">树状总览</div>
-        <button class="act" data-act="tree-copy">复制</button>
-      </div>
-      ${rows.length || loose.length ? `
+    if(!rows.length && !loose.length){
+      return `<p class="tipline">还没有记录。先去首页「＋ 添加」建一个位置，或者记一件物品。</p>`;
+    }
+    return `
       <div class="section-title" style="margin:4px 2px 6px;">
         <span>${S.places.length} 个位置 · ${S.items.length} 件物品</span>
         ${S.places.length ? `<button class="more" data-act="tree-all" data-open="${anyOpen ? '0' : '1'}">${anyOpen ? '全部收起' : '全部展开'}</button>` : ''}
@@ -2574,9 +2826,27 @@
         ${loose.length ? `<div class="tsep">暂不归置 · ${loose.length} 件</div>` : ''}
         ${loose.map(it => nodeRow('item', it, 0)).join('')}
       </div>
-      <p class="hint">默认收起。点左边的 ▸ 展开那个位置，点名称直接跳过去。「复制」永远导出完整的一棵树，不受折叠影响。</p>
-      ` : `<p class="tipline">还没有记录。先去首页「＋ 添加」建一个位置，或者记一件物品。</p>`}
+      <p class="hint">默认收起。点左边的 ▸ 展开那个位置，点名称直接跳过去。「复制」永远导出完整的一棵树，不受折叠影响。</p>`;
+  }
+
+  /* 独立的树状总览页：主入口已经并进物品页，这个路由留着给深链和兜底 */
+  function viewTree(){
+    setTabs('me');
+    $('#topSub').textContent = '全部东西的文字清单';
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="back">‹</button>
+        <div class="title">树状总览</div>
+        <button class="act" data-act="tree-copy">复制</button>
+      </div>
+      ${treeBody()}
     `;
+  }
+
+  /* 展开 / 收起之后重画：在物品页里就画物品页，独立路由就画独立页 */
+  function repaintTree(){
+    if(S.route && S.route.n === 'items') return viewItems();
+    viewTree();
   }
 
   /* ---------- 存储用量 / 持久化 ---------- */
@@ -2721,11 +2991,6 @@
 
       <div class="section-title">总览</div>
       <div class="list">
-        <button class="row" data-act="open-tree">
-          <span class="ico">🌳</span>
-          <span class="t">树状总览<small>用文字看「位置 › 盒子 › 物品」的结构，可复制成纯文本</small></span>
-          <span class="arrow">›</span>
-        </button>
         <button class="row" data-act="export-csv">
           <span class="ico">📄</span>
           <span class="t">导出 CSV<small>用 Excel / Numbers 打开，${S.items.length} 件物品带全部字段</small></span>
@@ -2793,7 +3058,7 @@
     else if(r.n === 'place') viewPlace(r.id);
     else if(r.n === 'photo') viewPhoto(r.id, r.focus);
     else if(r.n === 'item') viewItem(r.id);
-    else if(r.n === 'items') viewItems(r.filter);
+    else if(r.n === 'items') viewItems();
     else if(r.n === 'places') viewPlaces();
     else if(r.n === 'tree') viewTree();
     else if(r.n === 'form') viewForm();
@@ -2895,7 +3160,7 @@
         const m = b.dataset.m;
         close();
         if(m === 'view') return go({ n: 'place', id: p.id });
-        if(m === 'additem') return openForm({ place: p.id });
+        if(m === 'additem') return quickAddItem({ place: p.id });
         if(m === 'child') return newChildPlaceFlow(p.id);
         if(m === 'rename'){
           const name = await askText({ title: '修改名称', value: p.name, placeholder: '位置名称', okText: '保存' });
@@ -3098,16 +3363,9 @@
   async function newChildPlaceFlow(parentId){
     const p = placeById(parentId);
     if(!p) return;
-    /* 正站在「主卧」页时，把「主卧」那套排到第一个，直接点就行 */
-    const tpls = tplAll().slice().sort((a, b) => (b.name === p.name ? 1 : 0) - (a.name === p.name ? 1 : 0));
-    let pick = '__one__';
-    if(tpls.length){
-      pick = await askChoice('在「' + p.name + '」里新建', '填个名字建一个，或者用模板一次建好一套子位置。', [
-        { label: '输入名字，建一个', value: '__one__' }
-      ].concat(tpls.map(t => ({ label: tplLabel(t), value: 'tpl:' + t.id }))));
-      if(!pick) return;
-    }
-    if(pick.indexOf('tpl:') === 0) return applyTpl(pick.slice(4), p.id);
+    const got = await askPlaceMode(parentId);
+    if(!got) return;
+    if(got.kind === 'tpl') return applyTpl(got.id, p.id);
     const name = await askText({
       title: '新建子位置',
       desc: '在「' + p.name + '」里面，比如「上格」「收纳盒 A」。想建好几层就一层层来。',
@@ -3160,30 +3418,48 @@
       price: '', total: '', cur: 'CNY', buyAt: '', openAt: '', expireAt: '', warrantyAt: '', note: ''
     }, pre || {});
   }
+  /* 外层「添加物品」：只问名字，建好直接进详情页
+     位置默认「待归位」、数量默认 1 件，剩下的进详情页慢慢补 */
+  async function quickAddItem(pre){
+    const o = pre || {};
+    const name = await askText({
+      title: '添加物品',
+      desc: '先写个名字就行。位置默认「待归位」，资料默认 1 件，进详情页随时能改。',
+      placeholder: '物品名称',
+      okText: '添加'
+    });
+    if(!name) return;
+    const it = {
+      id: uid(), ts: Date.now(), name: name,
+      cat: '其他', qty: 1, unit: '件', status: 'in-use',
+      placeId: o.place || null,
+      photoId: null, x: null, y: null, box: null
+    };
+    S.items.push(it);
+    await dbPut('items', it);
+    toast('已添加「' + it.name + '」');
+    go({ n: 'item', id: it.id });
+  }
+
+  /* 编辑资料：只给已有物品用（新建走 quickAddItem，直接进详情页） */
   function openForm(opts){
     const o = opts || {};
-    let draft;
-    if(o.id){
-      const it = itemById(o.id);
-      if(!it) return;
-      draft = blankDraft(it);
-    }else{
-      draft = blankDraft({ placeId: o.place || null, cat: '其他' });
-    }
-    S.form = { step: 1, draft: draft, editing: Boolean(o.id) };
+    const it = o.id ? itemById(o.id) : null;
+    if(!it) return;
+    S.form = { step: 1, draft: blankDraft(it), editing: true };
     go({ n: 'form' });
   }
 
   function viewForm(){
     const F = S.form;
-    if(!F) return go({ n: 'wall' });
+    if(!F) return gonePage('表单');
     setTabs('items');
     const d = F.draft;
-    $('#topSub').textContent = F.editing ? '编辑物品' : '添加物品';
+    $('#topSub').textContent = '编辑物品';
     const step = F.step;
     const stepBar = `<div class="steps">
-      ${[1,2,3].map(i => `<i class="sbar${i <= step ? ' on' : ''}"></i>`).join('')}
-      <span class="stxt">${step}/3</span>
+      ${[1,2].map(i => `<i class="sbar${i <= step ? ' on' : ''}"></i>`).join('')}
+      <span class="stxt">${step}/2</span>
     </div>`;
 
     let body = '';
@@ -3221,20 +3497,6 @@
               ${statusOptions(0, d.status).map(s => `<button class="chip ${s.id === d.status ? 'on' : ''}" data-act="form-status" data-id="${s.id}">${esc(s.name)}</button>`).join('')}
             </div>
           </div>
-        </div>`;
-    }else if(step === 2){
-      const pl = d.placeId ? placeById(d.placeId) : null;
-      body = `
-        <div class="fsec">
-          <h4>放在哪</h4>
-          <div class="list" style="box-shadow:none">
-            <button class="row" data-act="form-pick-place">
-              <span class="ico">${pl ? '📍' : '📥'}</span>
-              <span class="t">${esc(pl ? pathText(pl.id) : '待归位')}<small>点这里选位置，可以选到很细的一层</small></span>
-              <span class="arrow">›</span>
-            </button>
-          </div>
-          <p class="fhint">不知道放哪就先「待归位」，之后在物品详情里再选。</p>
         </div>`;
     }else{
       body = `
@@ -3280,10 +3542,7 @@
     }
 
     const btns = step === 1
-      ? `<button class="btn" data-act="form-save">${F.editing ? '保存' : '保存并完成'}</button>
-         <button class="btn primary" data-act="form-next">下一步</button>`
-      : step === 2
-      ? `<button class="btn" data-act="form-prev">上一步</button>
+      ? `<button class="btn" data-act="form-save">保存</button>
          <button class="btn primary" data-act="form-next">下一步</button>`
       : `<button class="btn" data-act="form-prev">上一步</button>
          <button class="btn primary" data-act="form-save">保存物品</button>`;
@@ -3291,7 +3550,7 @@
     main.innerHTML = `
       <div class="bar">
         <button class="back" data-act="form-cancel">‹</button>
-        <div class="title">${F.editing ? '编辑物品' : '添加物品'}</div>
+        <div class="title">编辑物品</div>
       </div>
       ${stepBar}
       ${body}
@@ -3308,7 +3567,7 @@
   function formNext(){
     const d = S.form.draft;
     if(S.form.step === 1 && !String(d.name || '').trim()) return toast('先写个物品名称');
-    if(S.form.step < 3){ S.form.step += 1; render(); }
+    if(S.form.step < 2){ S.form.step += 1; render(); }
   }
   function formPrev(){
     if(S.form && S.form.step > 1){ S.form.step -= 1; render(); }
@@ -3346,8 +3605,11 @@
     S.bs = S.bs.filter(x => !x.r || x.r.n !== 'form');
   }
 
-  /* 选择新位置：待归位 / 树 / 新建 */
-  function placePicker(curId){
+  /* 选择新位置：树形列表（待归位 / 树 / 新建）
+     opts 可选：title / desc / rootIcon / rootLabel / rootChecked / disabled（置灰不可选的 id 集合）/ hideNew */
+  function placePicker(curId, opts){
+    const o = opts || {};
+    const off = o.disabled || new Set();
     return new Promise(resolve => {
       const host = sheetHost();
       const rows = [];
@@ -3358,25 +3620,30 @@
         childPlacesOf(pid).slice().sort(byName).forEach(k => walk(k.id, depth + 1));
       };
       S.places.filter(p => !p.parentId).sort(byName).forEach(p => walk(p.id, 0));
+      const rootChecked = o.rootChecked === undefined ? !curId : o.rootChecked;
       host.innerHTML = `
         <div class="sheet-bg"></div>
         <div class="sheet">
-          <h3>选择新位置</h3>
-          <p class="desc">选到最里面那一层，之后搜东西就能看到完整路径。</p>
+          <h3>${esc(o.title || '选择新位置')}</h3>
+          <p class="desc">${esc(o.desc || '选到最里面那一层，之后搜东西就能看到完整路径。')}</p>
           <div class="picklist">
             <button class="row" data-p="__none" style="border-radius:10px">
-              <span class="ico">📥</span>
-              <span class="t">待归位</span>
-              <span class="arrow">${!curId ? '✓' : ''}</span>
+              <span class="ico">${o.rootIcon || '📥'}</span>
+              <span class="t">${esc(o.rootLabel || '待归位')}</span>
+              <span class="arrow">${rootChecked ? '✓' : ''}</span>
             </button>
-            ${rows.map(r => `<button class="row" data-p="${r.p.id}" style="border-radius:10px; padding-left:${14 + r.depth * 18}px">
-              <span class="ico">${r.depth ? '↳' : '🏠'}</span>
-              <span class="t">${esc(r.p.name)}</span>
-              <span class="arrow">${r.p.id === curId ? '✓' : ''}</span>
-            </button>`).join('')}
+            ${rows.map(r => {
+              const dead = off.has(r.p.id);
+              return `<button class="row${dead ? ' off' : ''}" data-p="${r.p.id}"${dead ? ' disabled' : ''}
+                style="border-radius:10px; padding-left:${14 + r.depth * 18}px">
+                <span class="ico">${r.depth ? '↳' : '🏠'}</span>
+                <span class="t">${esc(r.p.name)}</span>
+                <span class="arrow">${r.p.id === curId ? '✓' : ''}</span>
+              </button>`;
+            }).join('')}
           </div>
           <div class="btns" style="margin-top:10px">
-            <button class="btn" data-p="__new">＋ 新建位置</button>
+            ${o.hideNew ? '' : '<button class="btn" data-p="__new">＋ 新建位置</button>'}
             <button class="btn primary" data-p="__cancel">取消</button>
           </div>
         </div>`;
@@ -3539,6 +3806,7 @@
         const th = await dbGet('thumbs', ph.id);
         backup.photos.push({
           id: ph.id, placeId: ph.placeId, itemId: ph.itemId, w: ph.w, h: ph.h, size: ph.size, ts: ph.ts,
+          note: ph.note || '',
           full: rec ? await blobToDataURL(rec.blob) : '',
           thumb: th ? await blobToDataURL(th.blob) : ''
         });
@@ -3626,7 +3894,8 @@
       for(let i = 0; i < photos.length; i++){
         const ph = photos[i];
         decoded.push({
-          meta: { id: ph.id, placeId: ph.placeId, itemId: ph.itemId, w: ph.w, h: ph.h, size: ph.size, ts: ph.ts },
+          meta: { id: ph.id, placeId: ph.placeId, itemId: ph.itemId, w: ph.w, h: ph.h, size: ph.size, ts: ph.ts,
+            note: ph.note || '' },
           full: ph.full ? await dataURLToBlob(ph.full) : null,
           thumb: ph.thumb ? await dataURLToBlob(ph.thumb) : null
         });
@@ -3673,8 +3942,17 @@
     const id = t.dataset.id;
 
     if(act === 'back') return goBack();
-    /* 点底栏四个 Tab 等于换根，返回栈重来一遍 */
-    if(t.closest('.tabbar')) S.bs.length = 0;
+    /* 点底栏四个 Tab = 换根：直接切过去，不记返回，返回栈清空 */
+    if(t.closest('.tabbar')){
+      S.bs.length = 0;
+      if(act === 'open-items'){ S.iCat = ''; S.iStat = ''; S.iPic = false; S.iPlace = ''; S.iq = ''; S.iView = 'search'; }
+      const rt = act === 'go-wall' ? { n: 'wall' }
+        : act === 'go-places' ? { n: 'places' }
+        : act === 'go-me' ? { n: 'me' }
+        : act === 'open-items' ? { n: 'items', filter: 'all' }
+        : null;
+      if(rt) return showRoute(rt);
+    }
     if(act === 'go-wall') return go({ n: 'wall' });
     if(act === 'go-me') return go({ n: 'me' });
     if(act === 'open-place') return go({ n: 'place', id }, t.dataset.hi ? { hi: t.dataset.hi } : undefined);
@@ -3689,6 +3967,11 @@
       return;
     }
     if(act === 'open-items'){
+      /* 从入口点进来才重置筛选；从详情页「‹」回来时保留刚才的条件 */
+      S.iCat = ''; S.iStat = '';
+      S.iPic = (id === 'pic');
+      S.iPlace = (id === 'noplace') ? NONE : '';
+      S.iView = 'search';
       return go({ n: 'items', filter: id || 'all' });
     }
     if(act === 'item-filter') return itemFilterPick(id);
@@ -3798,13 +4081,6 @@
       S.form.draft.status = id;
       return render();
     }
-    if(act === 'form-pick-place'){
-      if(!S.form) return;
-      const r = await choosePlace(S.form.draft.placeId);
-      if(r.cancel) return;
-      S.form.draft.placeId = r.placeId;
-      return render();
-    }
     if(act === 'set-status'){
       const it = itemById(id);
       if(!it) return;
@@ -3870,10 +4146,10 @@
         { label: '记一个位置（抽屉 / 柜子）', value: 'place' }
       ]);
       if(!choice) return;
-      return choice === 'place' ? newPlaceFlow() : openForm();
+      return choice === 'place' ? newPlaceFlow() : quickAddItem();
     }
     if(act === 'new-item'){
-      return openForm();
+      return quickAddItem();
     }
     if(act === 'claim-pics') return claimSheet(id);
     if(act === 'rename-item'){
@@ -3945,6 +4221,9 @@
       await dbPut('places', p);
       render();
       return;
+    }
+    if(act === 'move-place'){
+      return movePlaceFlow(id);
     }
     if(act === 'del-place'){
       const p = placeById(id);
@@ -4059,17 +4338,22 @@
       go({ n: 'place', id: placeId });
       return;
     }
-    if(act === 'open-tree') return go({ n: 'tree' });
+    if(act === 'items-view'){
+      S.iView = id === 'tree' ? 'tree' : 'search';
+      viewItems();
+      window.scrollTo({ top: 0 });
+      return;
+    }
     if(act === 'tree-toggle'){
       if(!id) return;
       if(TREE_OPEN[id]) treeCollapseDeep(id);
       else TREE_OPEN[id] = true;
-      return viewTree();
+      return repaintTree();
     }
     if(act === 'tree-all'){
       const on = t.dataset.open === '1';
       S.places.forEach(p => { if(on) TREE_OPEN[p.id] = true; else delete TREE_OPEN[p.id]; });
-      return viewTree();
+      return repaintTree();
     }
     if(act === 'tree-copy'){
       const txt = treeText();
