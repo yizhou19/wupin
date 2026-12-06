@@ -467,6 +467,34 @@
     border-radius:12px; border:1px solid var(--line); background:#f7f8fa; color:inherit;
     font:600 15px/1.2 inherit; -webkit-appearance:none; appearance:none;}
 
+  /* 任务的时间线 */
+  .tl{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:4px 14px;}
+  .tlrow{display:flex; gap:12px; padding:11px 0;}
+  .tlrow + .tlrow{border-top:1px solid var(--line);}
+  .tldot{flex:0 0 24px; width:24px; height:24px; box-sizing:border-box; background:#fff;
+    border:2px solid var(--brand); border-radius:99px; color:var(--brand);
+    font-size:13px; font-weight:700; line-height:1; margin-top:1px;}
+  .tlrow.done .tldot{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .tlrow.done .tlbody b{color:var(--sub); text-decoration:line-through;}
+  .tlbody{flex:1 1 auto; min-width:0;}
+  .tlbody b{display:block; font-size:14px; font-weight:600;}
+  .tlbody small{display:block; margin-top:2px; font-size:12px; color:var(--sub);}
+
+  /* 任务编辑：一步一行 */
+  .tform{display:flex; flex-direction:column; gap:8px;}
+  .tstep{display:flex; align-items:center; gap:8px; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; padding:8px 10px;}
+  .tstepno{flex:0 0 20px; width:20px; height:20px; border-radius:99px; background:var(--brand-soft);
+    color:var(--brand); font-size:11.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;}
+  .tstep input{border:0; background:#f7f8fa; border-radius:9px; padding:9px 10px;
+    font:inherit; font-size:13.5px; color:inherit; min-width:0;}
+  .tstep input[data-tf="step-name"]{flex:1 1 auto;}
+  .tstep input[type="date"]{flex:0 0 128px;}
+  .tstep .rdel{flex:0 0 28px; width:28px; height:28px; background:none; border:0;
+    border-radius:8px; color:#9aa3b0; font-size:14px; line-height:1;}
+  .tstep .rdel:active{background:#fef2f2; color:#e5484d;}
+
   /* ---------- 物品报告 ---------- */
   .report{position:fixed; inset:0; z-index:70; background:#fff; overflow:auto; display:none;}
   .report.on{display:block;}
@@ -633,12 +661,12 @@
   'use strict';
 
   const DB_NAME = 'wupin-guishu';
-  const DB_VER = 2;    // v2：新增 meta 仓库（分类 / 状态的配置）
-  const STORES = ['places','photos','items','blobs','thumbs','meta'];
+  const DB_VER = 3;    // v2：新增 meta（分类/状态配置）；v3：新增 tasks（任务/时间线）
+  const STORES = ['places','photos','items','blobs','thumbs','meta','tasks'];
 
   let db = null;
   const S = {
-    places: [], photos: [], items: [],
+    places: [], photos: [], items: [], tasks: [],
     thumbs: new Map(),   // photoId -> objectURL
     fullUrls: new Map(), // photoId -> objectURL
     route: { n: 'wall' },
@@ -662,6 +690,7 @@
     persisted: null,     // null=未知 / true / false
     cfg: null,           // 分类 / 状态配置
     form: null,          // 物品表单向导的草稿
+    tform: null,         // 任务编辑的草稿
     pop: {},             // 位置列表的展开状态（默认展开）
     hpop: {}             // 概览页位置树的展开状态（默认收起）
   };
@@ -894,12 +923,13 @@
 
   /* ============ 数据操作 ============ */
   async function loadAll(){
-    const [places, photos, items, thumbs, cfgRec] = await Promise.all([
-      dbAll('places'), dbAll('photos'), dbAll('items'), dbAll('thumbs'), dbGet('meta', CFG_ID)
+    const [places, photos, items, tasks, thumbs, cfgRec] = await Promise.all([
+      dbAll('places'), dbAll('photos'), dbAll('items'), dbAll('tasks'), dbAll('thumbs'), dbGet('meta', CFG_ID)
     ]);
     S.places = places;
     S.photos = photos;
     S.items = items;
+    S.tasks = tasks;
     S.cfg = cfgRec || defaultCfg();
     /* 老版本（或旧备份）没有位置模板，补一份系统默认的 */
     if(!Array.isArray(S.cfg.tpls)) S.cfg.tpls = defaultCfg().tpls;
@@ -994,6 +1024,53 @@
     const n = Number(raw);
     return isFinite(n) && n > 0 ? n : 0;
   };
+
+  /* ============ 任务 / 时间线 ============
+     一件事拆成几个时间点：预约、去做、复查……每个点有名字和日期，做完打勾。
+     到时间（可提前 N 天）就进「需要关注」，和物品的提醒混在一起排。 */
+  const taskById = id => S.tasks.find(t => t.id === id) || null;
+  const tasksOfItem = id => S.tasks.filter(t => t.itemId === id);
+  /* 没写日期的步骤排最后；同一天按录入顺序 */
+  const stepSort = (a, b) => {
+    const av = a.at ? new Date(a.at + 'T00:00:00').getTime() : Infinity;
+    const bv = b.at ? new Date(b.at + 'T00:00:00').getTime() : Infinity;
+    return av - bv;
+  };
+  const taskSteps = t => (Array.isArray(t.steps) ? t.steps.filter(s => s && (s.name || s.at)) : []);
+  const taskOpenSteps = t => taskSteps(t).filter(s => !s.done).sort(stepSort);
+  const taskNext = t => taskOpenSteps(t)[0] || null;
+  const taskDone = t => { const all = taskSteps(t); return all.length > 0 && all.every(s => s.done); };
+  /* 提前提醒天数：0 = 当天才提醒 */
+  const taskLead = t => Math.max(0, Number(t.lead) || 0);
+  function taskAlerts(t){
+    const out = [];
+    if(taskDone(t)) return out;
+    const next = taskNext(t);
+    if(!next || !next.at) return out;                 // 还没定日子的不催
+    const d = daysLeft(next.at);
+    if(d === null) return out;
+    if(d > taskLead(t)) return out;                   // 还没进提前提醒的窗口
+    const when = d < 0 ? '已过期 ' + (-d) + ' 天' : (d === 0 ? '就是今天' : '还有 ' + d + ' 天');
+    out.push({ k: 'task', lv: d < 0 ? 'hi' : '', txt: when });
+    return out;
+  }
+  /* 任务在列表里的一行（物品详情、任务列表、提醒都用它） */
+  function taskRow(t){
+    const next = taskNext(t);
+    const done = taskDone(t);
+    const d = (next && next.at) ? daysLeft(next.at) : null;
+    const badge = done ? '已完成'
+      : (d === null ? '待定日期' : (d < 0 ? '过了 ' + (-d) + ' 天' : (d === 0 ? '今天' : '还有 ' + d + ' 天')));
+    const sub = done ? '所有时间点都完成了'
+      : (next ? (next.at ? dateStr(next.at) + ' · ' + next.name : next.name) : '还有没写日期的步骤');
+    return `<button class="row" data-act="open-task" data-id="${t.id}">
+      <span class="ico">${done ? '✅' : (d !== null && d < 0 ? '⚠️' : '📅')}</span>
+      <span class="t">${esc(t.title)}<small>${esc(sub)}</small></span>
+      <span class="alv ${(!done && d !== null && d < 0) ? 'hi' : ''}">${esc(badge)}</span>
+    </button>`;
+  }
+  const LEAD_OPTS = [0, 1, 3, 7, 14, 30];
+  const leadText = n => Number(n) > 0 ? '提前 ' + Number(n) + ' 天提醒' : '当天提醒';
   const curOf = it => it.cur || 'CNY';
   const CUR_SIGN = { CNY: '¥', USD: '$', HKD: 'HK$', EUR: '€', JPY: 'JP¥', GBP: '£' };
   function fmtMoney(n){
@@ -1328,6 +1405,30 @@
     }});
   }
 
+  /* 删任务：和删物品一样给 5 秒后悔药。任务没有照片，快照就是一个对象 */
+  async function deleteTaskFlow(taskId, opts){
+    const tk = taskById(taskId);
+    if(!tk) return;
+    const o = opts || {};
+    if(!o.skipConfirm){
+      const steps = taskSteps(tk).length;
+      const ok = await askConfirm('删掉「' + tk.title + '」？',
+        '这个任务' + (steps ? '和它的 ' + steps + ' 个时间点' : '') + '会一起删掉。', '删除');
+      if(!ok) return;
+    }
+    await dbDel('tasks', taskId);
+    S.tasks = S.tasks.filter(x => x.id !== taskId);
+    if(S.tform && S.tform.id === taskId) S.tform = null;
+    if(S.route && S.route.n === 'task') showRoute({ n: 'tasks' });
+    else render();
+    toast('已删除「' + tk.title + '」', { label: '撤销', run: async () => {
+      await dbPut('tasks', tk);
+      S.tasks.push(tk);
+      toast('已恢复');
+      render();
+    }});
+  }
+
   async function deletePhoto(photoId){
     const ph = photoById(photoId);
     if(!ph) return;
@@ -1557,8 +1658,12 @@
     }else if(r.n === 'item'){
       const it = itemById(r.id);
       up = (it && it.photoId && photoById(it.photoId)) ? { n: 'photo', id: it.photoId, focus: it.id } : { n: 'items' };
-    }else if(r.n === 'cats' || r.n === 'stats' || r.n === 'tpls' || r.n === 'tree' || r.n === 'alerts'){
+    }else if(r.n === 'cats' || r.n === 'stats' || r.n === 'tpls' || r.n === 'tree' || r.n === 'alerts' || r.n === 'tasks'){
       up = { n: 'me' };
+    }else if(r.n === 'task'){
+      up = { n: 'tasks' };
+    }else if(r.n === 'task-form'){
+      up = { n: S.tform && S.tform.id ? 'task' : 'tasks' };
     }
     showRoute(up);
   }
@@ -1626,8 +1731,7 @@
     const treeRows = placeTreeRows();
     const withPics = itemsWithPics().slice(0, 12);
     const catKinds = new Set(S.items.filter(i => !i.status || !statAll().find(s => s.id === i.status && s.hist)).map(i => i.cat || '未分类')).size;
-    const alerts = [];
-    S.items.forEach(it => itemAlerts(it).forEach(a => alerts.push({ it, lv: a.lv, txt: a.txt })));
+    const alerts = alertEntries();
     const vals = {};
     S.items.forEach(it => {
       const v = moneyOf(it);
@@ -1663,6 +1767,15 @@
             <span class="alv ${bAlert.lv}">去导出</span>
           </button>` : ''}
           ${topAlerts.map(a => {
+            if(a.kind === 'task'){
+              const next = taskNext(a.t);
+              const sub = [next ? next.name : '', next && next.at ? dateStr(next.at) : ''].filter(Boolean).join(' · ');
+              return `<button class="row" data-act="open-task" data-id="${a.t.id}">
+                <span class="ico">📅</span>
+                <span class="t">${esc(a.t.title)}<small>${esc(sub || '还没定日子')}</small></span>
+                <span class="alv ${a.lv}">${esc(a.txt)}</span>
+              </button>`;
+            }
             const pl = a.it.placeId ? placeById(a.it.placeId) : null;
             return `<button class="row" data-act="open-item" data-id="${a.it.id}">
               <span class="ico">${a.lv === 'hi' ? '⚠️' : '🔔'}</span>
@@ -1672,15 +1785,15 @@
           }).join('')}
         </div>` : `<div class="list alist"><div class="row">
             <span class="ico">✅</span>
-            <span class="t">目前没有需要处理的事项<small>保修、失效日期快到时会在这里提醒</small></span>
+            <span class="t">目前没有需要处理的事项<small>保修、失效日期快到、任务到点时，会在这里提醒</small></span>
           </div></div>`}
 
         <div class="section-title">快捷操作</div>
         <div class="qops">
           <button class="qop" data-act="new-item"><span class="qi">➕</span>添加物品</button>
           <button class="qop" data-act="new-place"><span class="qi">🏠</span>添加位置</button>
+          <button class="qop" data-act="go-tasks"><span class="qi">📅</span>任务 / 时间线</button>
           <button class="qop" data-act="go-cats"><span class="qi">🏷️</span>分类管理</button>
-          <button class="qop" data-act="go-stats"><span class="qi">🚩</span>状态管理</button>
         </div>
 
         <div class="section-title">估算价值</div>
@@ -2117,6 +2230,14 @@
         ${(isHist ? hist : curStats).map(s => `<button class="chip ${s.id === it.status ? 'on' : ''}"
             data-act="set-status" data-id="${it.id}" data-status="${s.id}">${esc(s.name)}</button>`).join('')}
       </div>
+
+      ${(() => {
+        const ts = tasksOfItem(it.id).sort((a, b) => stepDue(taskNext(a)) - stepDue(taskNext(b)));
+        return `<div class="section-title"><span>任务${ts.length ? ' · ' + ts.length : ''}</span>
+          <button class="more" data-act="new-task" data-item="${it.id}">＋ 加任务</button></div>
+          ${ts.length ? `<div class="list">${ts.map(taskRow).join('')}</div>`
+            : `<p class="hint" style="text-align:left">打疫苗、年检、换滤芯这种「到时间要做」的事可以记成任务：拆几个时间点（预约、去做、复查），到点会出现在首页提醒里。</p>`}`;
+      })()}
 
       <div class="section-title"><span>放在哪</span></div>
       <div class="list">
@@ -3202,9 +3323,14 @@
           <span class="t">位置模板<small>${tplAll().length} 套 · 添加位置时能一次建好一整套房间</small></span>
           <span class="arrow">›</span>
         </button>
+        <button class="row" data-act="go-tasks">
+          <span class="ico">📅</span>
+          <span class="t">任务 / 时间线<small>${S.tasks.filter(t => !taskDone(t)).length} 个待办 · 打疫苗、年检这种到时间要做的事</small></span>
+          <span class="arrow">›</span>
+        </button>
         <button class="row" data-act="open-alerts">
           <span class="ico">🔔</span>
-          <span class="t">需要关注<small>保修、失效、待丢弃、丢失、待归位</small></span>
+          <span class="t">需要关注<small>保修、失效、任务到点、待丢弃、丢失、待归位</small></span>
           <span class="arrow">›</span>
         </button>
       </div>
@@ -3253,7 +3379,8 @@
         7. 衣服这类东西：只拍它自己的全貌，位置可以先留「待归位」<br/>
         8. 填了单价 / 总价，首页会按币种累计估算价值<br/>
         9. 填了保修截止日、失效日期，快到期前 30 天会出现在「需要关注」<br/>
-        10. 搜东西可以搜名称、品牌、型号、序列号、备注、分类、位置
+        10. 有到时间要做的事（打疫苗、年检、换滤芯）：去「任务 / 时间线」拆成几个时间点，可以挂在物品上，到点会进「需要关注」<br/>
+        11. 搜东西可以搜名称、品牌、型号、序列号、备注、分类、位置
       </div>
       <p class="hint">所有照片存在本机浏览器的 IndexedDB 里，不上传、无账号。<br/>换手机或清理缓存前，先导出备份。</p>
 
@@ -3286,6 +3413,9 @@
     else if(r.n === 'stats') viewStats();
     else if(r.n === 'tpls') viewTpls();
     else if(r.n === 'alerts') viewAlerts();
+    else if(r.n === 'tasks') viewTasks();
+    else if(r.n === 'task') viewTask(r.id);
+    else if(r.n === 'task-form') viewTaskForm();
     else if(r.n === 'me') viewMe();
   }
 
@@ -3600,40 +3730,61 @@
   }
 
   /* ============ 需要关注 ============ */
-  /* 提醒分三档，先看最急的 */
+  /* 提醒分三档，先看最急的。物品和任务共用这一套分组，就是「合并展示」 */
   const ALERT_GROUPS = [
     { id: 'urgent', name: '已经过期 / 丢了' },
-    { id: 'soon', name: '30 天内到期' },
+    { id: 'soon', name: '快到了，要准备' },
     { id: 'todo', name: '待处理' }
   ];
+  const GROUP_ORDER = { urgent: 0, soon: 1, todo: 2 };
   function alertGroup(as){
     if(as.some(a => a.lv === 'hi')) return 'urgent';
-    if(as.some(a => a.k === 'warranty' || a.k === 'expire')) return 'soon';
+    if(as.some(a => a.k === 'warranty' || a.k === 'expire' || a.k === 'task')) return 'soon';
     return 'todo';
   }
-  function viewAlerts(){
-    setTabs('wall');
-    $('#topSub').textContent = '需要处理的事项';
+  /* 物品 + 任务的提醒汇总成一份，首页和提醒页都吃这个 */
+  function alertEntries(){
+    const out = [];
     /* 一件东西可能同时命中好几条（保修过期 + 标记丢失），合并成一行。
        不合并的话，删掉一条还剩一条同名的，看着像没删干净 */
-    const list = [];
     S.items.forEach(it => {
       const as = itemAlerts(it);
       if(!as.length) return;
       const top = as.find(a => a.lv === 'hi') || as[0];
-      list.push({
-        it: it,
-        lv: as.some(a => a.lv === 'hi') ? 'hi' : '',
-        txt: top.txt,
-        more: as.length - 1,
-        g: alertGroup(as)
+      out.push({
+        kind: 'item', it: it, lv: as.some(a => a.lv === 'hi') ? 'hi' : '',
+        txt: top.txt, more: as.length - 1, g: alertGroup(as)
       });
     });
+    S.tasks.forEach(t => {
+      const as = taskAlerts(t);
+      if(!as.length) return;
+      out.push({ kind: 'task', t: t, lv: as[0].lv, txt: as[0].txt, more: 0, g: alertGroup(as) });
+    });
+    return out.sort((a, b) => GROUP_ORDER[a.g] - GROUP_ORDER[b.g]);
+  }
+  function viewAlerts(){
+    setTabs('wall');
+    $('#topSub').textContent = '需要处理的事项';
+    const list = alertEntries();
     const bAlert = backupAlert();
     const drops = S.items.filter(i => i.status === 'drop');
     const total = list.length + (bAlert ? 1 : 0);
 
     const alertRow = a => {
+      if(a.kind === 'task'){
+        const next = taskNext(a.t);
+        const link = a.t.itemId && itemById(a.t.itemId) ? itemById(a.t.itemId).name : '';
+        const sub = [next ? next.name : '', next && next.at ? dateStr(next.at) : '', link].filter(Boolean).join(' · ');
+        return `<div class="row arow">
+          <button class="rmain" data-act="open-task" data-id="${a.t.id}">
+            <span class="ico">📅</span>
+            <span class="t">${esc(a.t.title)}<small>${esc(sub || '还没定日子')}</small></span>
+            <span class="alv ${a.lv}">${esc(a.txt)}</span>
+          </button>
+          <button class="rdel" data-act="task-del" data-id="${a.t.id}" aria-label="删掉这个任务">✕</button>
+        </div>`;
+      }
       const pl = a.it.placeId ? placeById(a.it.placeId) : null;
       return `<div class="row arow">
         <button class="rmain" data-act="open-item" data-id="${a.it.id}">
@@ -3651,7 +3802,7 @@
         <div class="title">需要关注 · ${total}</div>
       </div>
       ${!total ? `<div class="empty"><div class="big">✅</div><h3>没有需要处理的事</h3>
-        <p>保修、失效日期快到 30 天时，会出现在这里。<br/>标记成「待丢弃」「丢失」的也会列出来。</p></div>` : `
+        <p>保修、失效日期快到 30 天，或者任务到了提前提醒的日子，<br/>都会出现在这里。标记成「待丢弃」「丢失」的也会列出来。</p></div>` : `
       ${bAlert ? `<div class="list alist">
         <button class="row" data-act="export">
           <span class="ico">💾</span>
@@ -3670,7 +3821,159 @@
         <span class="t">一次清掉 ${drops.length} 件待丢弃<small>${esc(drops.slice(0, 3).map(i => i.name).join('、'))}${drops.length > 3 ? ' 等' : ''}</small></span>
         <span class="arrow">›</span>
       </button>` : ''}
-      <p class="hint">点整行看详情；点右边 ✕ 直接删掉这条记录，5 秒内能撤销。</p>`}
+      <p class="hint">点整行看详情；点右边 ✕ 直接删掉这条记录，5 秒内能撤销。任务和物品的提醒是排在一起的，按「过期 → 快到了 → 待处理」排。</p>`}
+    `;
+  }
+
+  /* ============ 任务：列表 / 详情 / 编辑 ============ */
+  const stepDue = s => (s && s.at) ? new Date(s.at + 'T00:00:00').getTime() : Infinity;
+  function viewTasks(){
+    setTabs('wall');
+    $('#topSub').textContent = '任务和时间线';
+    const open = S.tasks.filter(t => !taskDone(t)).sort((a, b) => stepDue(taskNext(a)) - stepDue(taskNext(b)));
+    const done = S.tasks.filter(t => taskDone(t)).sort((a, b) => (b.updatedAt || b.ts || 0) - (a.updatedAt || a.ts || 0));
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="back">‹</button>
+        <div class="title">任务</div>
+        <button class="act" data-act="new-task" data-item="">＋ 新建</button>
+      </div>
+      ${!S.tasks.length ? `<div class="empty"><div class="big">📅</div><h3>还没有任务</h3>
+        <p>打疫苗、年检、体检、换滤芯——这种「到时间要做」的事，<br/>拆成几个时间点记下来，到点会在首页提醒你。</p>
+        <button class="btn ghost" data-act="new-task" data-item="" style="margin-top:14px">＋ 新建任务</button></div>` : `
+        ${open.length ? `<div class="section-title gtitle"><span>待办<b class="gcount">${open.length}</b></span></div>
+          <div class="list">${open.map(taskRow).join('')}</div>` : ''}
+        ${done.length ? `<div class="section-title gtitle"><span>已完成<b class="gcount">${done.length}</b></span></div>
+          <div class="list">${done.slice(0, 20).map(taskRow).join('')}</div>` : ''}
+        <p class="hint">点一行看时间线，圆点可以打勾。任务可以挂在物品上（比如疫苗本、车），也可以什么都不挂。</p>`}
+    `;
+  }
+
+  function viewTask(id){
+    setTabs('wall');
+    const t = taskById(id);
+    if(!t) return gonePage('任务');
+    $('#topSub').textContent = '任务';
+    const steps = taskSteps(t).sort(stepSort);
+    const link = t.itemId ? itemById(t.itemId) : null;
+    const done = taskDone(t);
+    const as = taskAlerts(t);
+    const next = taskNext(t);
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="back">‹</button>
+        <div class="title">${esc(t.title)}</div>
+        <button class="act" data-act="edit-task" data-id="${t.id}">编辑</button>
+      </div>
+      ${done ? `<div class="list alist"><div class="row">
+          <span class="ico">✅</span>
+          <span class="t">所有时间点都完成了<small>可以删掉这条，也可以加一步「复查」继续跟</small></span>
+        </div></div>`
+        : (as.length ? `<div class="list alist"><div class="row">
+          <span class="ico">${as[0].lv === 'hi' ? '⚠️' : '🔔'}</span>
+          <span class="t">${esc(next.name || '下一步')}<small>${esc((next.at ? next.at : '还没定日期') + ' · ' + leadText(t.lead))}</small></span>
+          <span class="alv ${as[0].lv}">${esc(as[0].txt)}</span>
+        </div></div>` : '')}
+
+      <div class="section-title"><span>时间线</span>
+        <button class="more" data-act="task-add-step" data-id="${t.id}">＋ 加一步</button></div>
+      ${steps.length ? `<div class="tl">${steps.map(s => {
+        const d = s.at ? daysLeft(s.at) : null;
+        const when = !s.at ? '还没定日期'
+          : s.done ? s.at
+          : s.at + ' · ' + (d < 0 ? '过了 ' + (-d) + ' 天' : (d === 0 ? '就是今天' : '还有 ' + d + ' 天'));
+        return `<div class="tlrow${s.done ? ' done' : ''}">
+          <button class="tldot" data-act="task-toggle-step" data-id="${t.id}" data-sid="${s.id}" aria-label="标记这一步完成">${s.done ? '✓' : ''}</button>
+          <div class="tlbody"><b>${esc(s.name || '未命名')}</b><small>${esc(when)}</small></div>
+        </div>`;
+      }).join('')}</div>`
+      : `<p class="hint" style="text-align:left">还没有时间点，点右上「＋ 加一步」。</p>`}
+
+      <div class="section-title">提醒</div>
+      <div class="props">
+        <div class="prow2"><span class="k">什么时候提醒</span><span class="v">${esc(leadText(t.lead))}（按下一个没完成的时间点算）</span></div>
+      </div>
+
+      ${link ? `<div class="section-title">挂在物品上</div>
+        <div class="list"><button class="row" data-act="open-item" data-id="${link.id}">
+          <span class="ico">📦</span>
+          <span class="t">${esc(link.name)}<small>${esc(link.placeId ? pathText(link.placeId) : '暂不归置')}</small></span>
+          <span class="arrow">›</span>
+        </button></div>` : ''}
+
+      ${t.note ? `<div class="section-title">备注</div>
+        <div class="props"><div class="prow2"><span class="v" style="white-space:pre-wrap">${esc(t.note)}</span></div></div>` : ''}
+
+      <button class="row" data-act="task-del" data-id="${t.id}" style="margin-top:20px; justify-content:center">
+        <span class="t" style="color:var(--danger); text-align:center">删除这个任务</span>
+      </button>
+      <p class="hint">点左边的圆点标记某一步做完了；做完所有步骤，任务自动归到「已完成」，不再提醒。</p>
+    `;
+  }
+
+  /* 新建 / 编辑任务：草稿放在 S.tform，输入即时写回，只有增删步骤才重绘 */
+  function taskDraft(id, itemId){
+    const t = id ? taskById(id) : null;
+    if(t) return {
+      id: t.id, title: t.title || '', itemId: t.itemId || null,
+      lead: Number(t.lead) || 0, note: t.note || '',
+      steps: taskSteps(t).sort(stepSort).map(s => ({ id: s.id, name: s.name || '', at: s.at || '', done: !!s.done }))
+    };
+    return {
+      id: null, title: '', itemId: itemId || null, lead: 3, note: '',
+      steps: [{ id: uid(), name: '', at: '', done: false }]
+    };
+  }
+  function viewTaskForm(){
+    setTabs('wall');
+    const d = S.tform;
+    if(!d) return go({ n: 'tasks' });
+    $('#topSub').textContent = d.id ? '编辑任务' : '新建任务';
+    const link = d.itemId ? itemById(d.itemId) : null;
+    main.innerHTML = `
+      <div class="bar">
+        <button class="back" data-act="task-cancel">‹</button>
+        <div class="title">${d.id ? '编辑任务' : '新建任务'}</div>
+        <button class="act" data-act="task-save">保存</button>
+      </div>
+      <div class="fsec">
+        <h4>要做什么</h4>
+        <div class="fld">
+          <input data-tf="title" value="${esc(d.title)}" placeholder="比如：孩子打疫苗" autocomplete="off" />
+        </div>
+        <div class="fld">
+          <label>挂在物品上（可选）</label>
+          <button class="row" data-act="task-pick-item" data-id="" style="border:1px solid var(--line); border-radius:12px; background:#f7f8fa">
+            <span class="ico">${link ? '📦' : '🔗'}</span>
+            <span class="t">${esc(link ? link.name : '不挂，单独记')}<small>${esc(link ? '点这里换一件' : '挂上以后，在那件物品的详情页也能看到这个任务')}</small></span>
+            <span class="arrow">›</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-title"><span>时间线</span>
+        <button class="more" data-act="task-add-step" data-id="">＋ 加一步</button></div>
+      <div class="tform">${d.steps.map((s, i) => `
+        <div class="tstep">
+          <div class="tstepno">${i + 1}</div>
+          <input data-tf="step-name" data-sid="${s.id}" value="${esc(s.name)}" placeholder="预约 / 去做 / 复查" />
+          <input type="date" data-tf="step-at" data-sid="${s.id}" value="${esc(s.at)}" />
+          ${d.steps.length > 1 ? `<button class="rdel" data-act="task-del-step" data-sid="${s.id}" aria-label="删掉这一步">✕</button>` : ''}
+        </div>`).join('')}</div>
+      <p class="hint" style="text-align:left">几个时间点都可以不填日期；填了日期才会提醒。顺序按日期排，不用自己排。</p>
+
+      <div class="section-title">提前提醒</div>
+      <div class="chips">
+        ${LEAD_OPTS.map(n => `<button class="chip${Number(d.lead) === n ? ' on' : ''}" data-act="task-lead" data-n="${n}">${n ? '提前 ' + n + ' 天' : '当天'}</button>`).join('')}
+      </div>
+
+      <div class="section-title">备注</div>
+      <div class="fsec">
+        <div class="fld">
+          <textarea data-tf="note" rows="3" placeholder="接种本放在哪、要带什么、医院电话…">${esc(d.note)}</textarea>
+        </div>
+      </div>
+      <button class="btn ghost" data-act="task-save" style="margin-top:18px">保存</button>
     `;
   }
 
@@ -4174,10 +4477,11 @@
     const files = [];
     for(let gi = 0; gi < groups.length; gi++){
       const backup = {
-        app: 'wupin-guishu', v: 3, exportedAt: new Date().toISOString(),
+        app: 'wupin-guishu', v: 4, exportedAt: new Date().toISOString(),
         part: gi + 1, parts: groups.length,
         places: S.places.map(p => Object.assign({}, p)),
         items: S.items.map(i => Object.assign({}, i)),
+        tasks: gi === 0 ? S.tasks.map(t => Object.assign({}, t)) : undefined,
         cfg: gi === 0 ? cfg() : undefined,
         photos: []
       };
@@ -4244,20 +4548,22 @@
     }
 
     // 2) 合并（分卷里 places/items 是重复的，靠 id 去重）
-    const places = [], items = [], photos = [];
-    const seenP = new Set(), seenI = new Set(), seenF = new Set();
+    const places = [], items = [], photos = [], tasks = [];
+    const seenP = new Set(), seenI = new Set(), seenF = new Set(), seenT = new Set();
     let cfgRec = null;
     for(const p of parts){
       if(p.cfg && !cfgRec) cfgRec = p.cfg;
       for(const x of (p.places || [])){ if(!seenP.has(x.id)){ seenP.add(x.id); places.push(x); } }
       for(const x of (p.items || [])){ if(!seenI.has(x.id)){ seenI.add(x.id); items.push(x); } }
+      for(const x of (p.tasks || [])){ if(!seenT.has(x.id)){ seenT.add(x.id); tasks.push(x); } }
       for(const x of (p.photos || [])){ if(!seenF.has(x.id)){ seenF.add(x.id); photos.push(x); } }
     }
 
     // 3) 现有数据先给个后悔药
-    if(S.places.length || S.photos.length || S.items.length){
+    if(S.places.length || S.photos.length || S.items.length || S.tasks.length){
       const choice = await askChoice('导入会覆盖当前数据',
-        '现在有 ' + S.places.length + ' 个位置、' + S.photos.length + ' 张图、' + S.items.length + ' 件物品。',
+        '现在有 ' + S.places.length + ' 个位置、' + S.photos.length + ' 张图、' + S.items.length + ' 件物品' +
+        (S.tasks.length ? '、' + S.tasks.length + ' 个任务' : '') + '。',
         [{ label: '先导出一份当前数据（推荐）', value: 'backup' }, { label: '直接覆盖', value: 'go' }]);
       if(!choice) return;
       if(choice === 'backup'){
@@ -4295,6 +4601,7 @@
       await dbPut('meta', cfgRec && Array.isArray(cfgRec.cats) ? Object.assign({ id: CFG_ID }, cfgRec) : defaultCfg());
       for(const p of places) await dbPut('places', p);
       for(const it of items) await dbPut('items', it);
+      for(const t of tasks) await dbPut('tasks', t);
       for(const d of decoded){
         await dbPut('photos', d.meta);
         if(d.full) await dbPut('blobs', { id: d.meta.id, blob: d.full });
@@ -4380,6 +4687,23 @@
     }
     if(pick === 'del') return deleteItemFlow(it.id);
   }
+
+  /* 任务编辑页的输入：直接写回草稿，不重绘（重绘会丢焦点 / 收起键盘） */
+  const taskWrite = e => {
+    const d = S.tform;
+    if(!d || !S.route || S.route.n !== 'task-form') return;
+    const el = e.target.closest('[data-tf]');
+    if(!el) return;
+    const k = el.dataset.tf;
+    if(k === 'title') d.title = el.value;
+    else if(k === 'note') d.note = el.value;
+    else if(k === 'step-name' || k === 'step-at'){
+      const s = d.steps.find(x => x.id === el.dataset.sid);
+      if(s) s[k === 'step-name' ? 'name' : 'at'] = el.value;
+    }
+  };
+  document.addEventListener('input', taskWrite, { passive: true });
+  document.addEventListener('change', taskWrite, { passive: true });
 
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-act]');
@@ -4621,6 +4945,96 @@
     }
     if(act === 'alert-del'){
       return deleteItemFlow(id, { skipConfirm: true });
+    }
+    if(act === 'go-tasks') return go({ n: 'tasks' });
+    if(act === 'open-task') return go({ n: 'task', id: id });
+    if(act === 'new-task'){
+      S.tform = taskDraft(null, t.dataset.item || null);
+      return go({ n: 'task-form' });
+    }
+    if(act === 'edit-task'){
+      if(!taskById(id)) return;
+      S.tform = taskDraft(id);
+      return go({ n: 'task-form' });
+    }
+    if(act === 'task-add-step'){
+      /* 详情页点「＋ 加一步」= 进编辑页并多一行空步骤；编辑页里就是纯追加 */
+      if(S.route.n === 'task'){
+        if(!taskById(id)) return;
+        S.tform = taskDraft(id);
+        S.tform.steps.push({ id: uid(), name: '', at: '', done: false });
+        return go({ n: 'task-form' });
+      }
+      if(!S.tform) return;
+      S.tform.steps.push({ id: uid(), name: '', at: '', done: false });
+      return viewTaskForm();
+    }
+    if(act === 'task-del-step'){
+      const d = S.tform;
+      if(!d) return;
+      d.steps = d.steps.filter(x => x.id !== t.dataset.sid);
+      if(!d.steps.length) d.steps.push({ id: uid(), name: '', at: '', done: false });
+      return viewTaskForm();
+    }
+    if(act === 'task-lead'){
+      if(!S.tform) return;
+      S.tform.lead = Number(t.dataset.n) || 0;
+      return viewTaskForm();
+    }
+    if(act === 'task-pick-item'){
+      const d = S.tform;
+      if(!d) return;
+      const list = S.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40).map(it => ({
+        value: it.id, icon: '📦', label: it.name,
+        sub: it.placeId ? pathText(it.placeId) : '待归位', checked: d.itemId === it.id
+      }));
+      list.push({ value: NONE, icon: '🔗', label: '不挂，单独记', checked: !d.itemId });
+      const v = await askList('挂在哪件物品上？', '挂上以后，在那件物品的详情页也能看到这个任务。', list);
+      if(v === null) return;
+      d.itemId = (v === NONE) ? null : v;
+      return viewTaskForm();
+    }
+    if(act === 'task-save'){
+      const d = S.tform;
+      if(!d) return;
+      const title = String(d.title || '').trim();
+      if(!title) return toast('先写一件要做的事');
+      const steps = d.steps
+        .map(s => ({ id: s.id || uid(), name: String(s.name || '').trim(), at: String(s.at || '').trim(), done: !!s.done }))
+        .filter(s => s.name || s.at)
+        .sort(stepSort);
+      if(!steps.length) return toast('至少写一个时间点');
+      const old = d.id ? taskById(d.id) : null;
+      const tk = old || { id: uid(), ts: Date.now() };
+      tk.title = title;
+      tk.itemId = d.itemId || null;
+      tk.lead = Math.max(0, Number(d.lead) || 0);
+      tk.note = String(d.note || '').trim();
+      tk.steps = steps;
+      tk.updatedAt = Date.now();
+      await dbPut('tasks', tk);
+      const idx = S.tasks.findIndex(x => x.id === tk.id);
+      if(idx >= 0) S.tasks[idx] = tk; else S.tasks.push(tk);
+      S.tform = null;
+      toast(old ? '已保存' : '任务已建好');
+      return showRoute({ n: 'task', id: tk.id });
+    }
+    if(act === 'task-cancel'){
+      S.tform = null;
+      return goBack();
+    }
+    if(act === 'task-del'){
+      return deleteTaskFlow(id);
+    }
+    if(act === 'task-toggle-step'){
+      const tk = taskById(id);
+      if(!tk) return;
+      const s = (tk.steps || []).find(x => x.id === t.dataset.sid);
+      if(!s) return;
+      s.done = !s.done;
+      tk.updatedAt = Date.now();
+      await dbPut('tasks', tk);
+      return viewTask(tk.id);
     }
     if(act === 'qty-step'){
       const it = itemById(id);

@@ -3,7 +3,7 @@
    - 页面本身（导航请求）：先联网拿最新，拿不到才用缓存 —— 避免主屏 App 永远停在旧版本
    - 图片/图标等静态资源：缓存优先 + 后台更新，断网也能开
 */
-const CACHE = 'wupin-9cdd51b4';
+const CACHE = 'wupin-399f9aaa';
 const NET_TIMEOUT = 4000;   // 弱网下最多等 4 秒，超时用缓存
 
 self.addEventListener('install', () => self.skipWaiting());
