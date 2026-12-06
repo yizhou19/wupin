@@ -139,6 +139,7 @@
   .icard{
     position:relative; border-radius:14px; overflow:hidden; background:var(--card);
     border:1px solid var(--line); box-shadow:var(--shadow); text-align:left;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
   }
   .icard .im{
     width:100%; aspect-ratio:3/4; background:#eef1f5 center/cover no-repeat;
@@ -333,6 +334,27 @@
   .alist .row .t{font-size:14px;}
   .alv{font-size:11px; padding:2px 7px; border-radius:99px; background:#fff7ed; color:#b45309; flex:0 0 auto;}
   .alv.hi{background:#fee2e2; color:#b91c1c;}
+  /* 提醒行：整行点开详情，右侧单独一条删除键，删完 5 秒内可撤销 */
+  .arow{padding:0; gap:0;}
+  .arow .rmain{flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:12px;
+    padding:12px 6px 12px 14px; background:none; border:0; text-align:left; color:inherit;}
+  .arow .rdel{flex:0 0 46px; width:46px; align-self:stretch; background:none; border:0;
+    color:#9aa3b0; font-size:16px; display:flex; align-items:center; justify-content:center;}
+  .arow .rdel:active{background:#fef2f2; color:#e5484d;}
+  /* 提醒页的分组小标题：名字后面跟个件数 */
+  .gtitle{margin:16px 0 7px;}
+  .gcount{margin-left:6px; font-size:11.5px; font-weight:600; color:#9aa3b0;}
+
+  /* 数量步进：消耗品最常用的操作，点一下 −1，减到最后一件时问要不要删 */
+  .qtybar{display:flex; align-items:center; gap:10px; background:var(--card);
+    border:1px solid var(--line); border-radius:var(--r); padding:10px 12px; box-shadow:var(--shadow);}
+  .qtybar .qb{flex:0 0 46px; height:44px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg); color:var(--brand); font-size:20px; font-weight:600;
+    display:flex; align-items:center; justify-content:center;}
+  .qtybar .qb:active{background:var(--brand-soft); border-color:#b7e0da;}
+  .qtybar .qv{flex:1 1 auto; text-align:center; font-variant-numeric:tabular-nums;}
+  .qtybar .qv b{font-size:22px; font-weight:700;}
+  .qtybar .qv span{font-size:13px; color:var(--sub); margin-left:5px;}
   .vsum{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px;
     box-shadow:var(--shadow); font-size:14px;}
   .vsum .vline{display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:13.5px; color:var(--sub);}
@@ -377,6 +399,11 @@
   .frow{display:flex; gap:10px;}
   .frow > .fld{flex:1 1 0; min-width:0;}
   .fhint{font-size:11.5px; color:#98a0ac; margin-top:5px;}
+  /* 保质期：数字 + 单位，算出来的日期跟在后面 */
+  .shelf{display:flex; align-items:center; gap:6px;}
+  .shelf input{flex:1 1 auto; width:auto; min-width:0;}
+  .shelf select{flex:0 0 88px; width:auto;}
+  .shelf .shelfpre{flex:0 0 auto; font-size:12px; color:var(--brand); font-weight:600; white-space:nowrap;}
   .steps{display:flex; align-items:center; gap:6px; margin:2px 0 12px;}
   .steps .sbar{display:block; flex:1; height:4px; border-radius:99px; background:#e7eaf0;}
   .picklist{max-height:46vh; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:8px -4px 0;
@@ -424,6 +451,21 @@
   .props .prow2:last-child{border-bottom:0;}
   .props .k{flex:0 0 78px; color:var(--sub); font-size:12.5px;}
   .props .v{flex:1 1 auto; min-width:0; word-break:break-word;}
+
+  /* 保质期批次：一行一批，最早失效的标「先用」 */
+  .brow{display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13.5px;}
+  .brow:last-child{border-bottom:0;}
+  .brow .bd{flex:1 1 auto; min-width:0;}
+  .brow .bd small{display:block; margin-top:2px; font-size:12px; color:var(--sub);}
+  .brow .bq{flex:0 0 auto; font-size:12.5px; color:var(--sub); white-space:nowrap;}
+  .brow .rdel{flex:0 0 34px; width:34px; height:34px; background:none; border:0; border-radius:9px;
+    color:#9aa3b0; font-size:15px; line-height:1;}
+  .brow .rdel:active{background:#fef2f2; color:#e5484d;}
+
+  /* 弹层里的日期输入 */
+  .dinput{display:block; width:100%; box-sizing:border-box; margin:4px 0 2px; padding:13px 14px;
+    border-radius:12px; border:1px solid var(--line); background:#f7f8fa; color:inherit;
+    font:600 15px/1.2 inherit; -webkit-appearance:none; appearance:none;}
 
   /* ---------- 物品报告 ---------- */
   .report{position:fixed; inset:0; z-index:70; background:#fff; overflow:auto; display:none;}
@@ -888,6 +930,65 @@
     const n = Number(it.qty);
     return (isFinite(n) && n > 0) ? n : 1;
   };
+
+  /* 保质期批次：同一件东西买了两回、有效期不一样，各记一批。
+     有 it.batches 时 it.qty 恒等于各批之和，it.expireAt 恒等于最早那批的日期（给提醒/CSV 用）；
+     只剩一批就折回 qty + expireAt，不留 batches。 */
+  const itemBatches = it => (Array.isArray(it.batches) ? it.batches.filter(b => b && Number(b.qty) > 0) : []);
+  const batchTime = b => {
+    if(!b || !b.expireAt) return Infinity;            // 没写日期的排最后
+    const t = new Date(String(b.expireAt).length === 10 ? b.expireAt + 'T00:00:00' : b.expireAt).getTime();
+    return isNaN(t) ? Infinity : t;
+  };
+  const batchSort = (a, b) => batchTime(a) - batchTime(b);
+  function applyBatches(it, list){
+    const bs = (list || []).filter(b => b && Number(b.qty) > 0)
+      .map(b => ({ id: b.id || uid(), qty: Number(b.qty), expireAt: b.expireAt || '' }));
+    if(bs.length <= 1){
+      delete it.batches;
+      it.qty = bs.length ? bs[0].qty : 0;
+      if(bs.length && bs[0].expireAt) it.expireAt = bs[0].expireAt;
+      else delete it.expireAt;
+      return it;
+    }
+    bs.sort(batchSort);
+    it.batches = bs;
+    it.qty = bs.reduce((s, b) => s + b.qty, 0);
+    const first = bs.find(b => b.expireAt);
+    if(first) it.expireAt = first.expireAt;
+    else delete it.expireAt;
+    return it;
+  }
+  /* 把现有记录当成批次列表：老数据（qty + expireAt）就是一批 */
+  function batchesOf(it){
+    const bs = itemBatches(it);
+    if(bs.length) return bs.map(b => ({ id: b.id, qty: Number(b.qty), expireAt: b.expireAt || '' }));
+    return [{ id: uid(), qty: itemQty(it), expireAt: it.expireAt || '' }];
+  }
+  /* 用掉一件：先从最早失效的那批扣（FEFO） */
+  function consumeOne(it){
+    const list = batchesOf(it).sort(batchSort);
+    list[0].qty = Number(list[0].qty) - 1;
+    const left = list.reduce((s, b) => s + Number(b.qty), 0);
+    applyBatches(it, list);
+    return left;
+  }
+  /* 表单里直接改总数时，把批次调成对得上（多的算到最晚一批，少的从最早一批扣） */
+  function reconcileQty(it, want){
+    const bs = batchesOf(it).sort(batchSort);
+    let cur = bs.reduce((s, b) => s + Number(b.qty), 0);
+    if(want > cur) bs[bs.length - 1].qty += (want - cur);
+    else if(want < cur){
+      let need = cur - want;
+      while(need > 0 && bs.length){
+        const b = bs[0];
+        const take = Math.min(need, b.qty);
+        b.qty -= take; need -= take;
+        if(b.qty <= 0) bs.shift();
+      }
+    }
+    applyBatches(it, bs);
+  }
   const moneyOf = it => {
     const raw = (it.total !== undefined && it.total !== null && it.total !== '') ? it.total : it.price;
     const n = Number(raw);
@@ -915,15 +1016,24 @@
     return Math.round((end - d) / 86400000);
   }
   // 需要关注：保修/失效临期或过期、要丢、丢了、待归位
+  // k 是类型，用来在提醒页按紧急度分组（warranty / expire / drop / lost / noplace）
   function itemAlerts(it){
     const out = [];
     const w = daysLeft(it.warrantyAt);
-    if(w !== null && w <= 30) out.push({ lv: w < 0 ? 'hi' : '', txt: w < 0 ? '保修已过期 ' + (-w) + ' 天' : '保修还剩 ' + w + ' 天' });
+    if(w !== null && w <= 30) out.push({ k: 'warranty', lv: w < 0 ? 'hi' : '', txt: w < 0 ? '保修已过期 ' + (-w) + ' 天' : '保修还剩 ' + w + ' 天' });
     const e = daysLeft(it.expireAt);
-    if(e !== null && e <= 30) out.push({ lv: e < 0 ? 'hi' : '', txt: e < 0 ? '已失效 ' + (-e) + ' 天' : '还有 ' + e + ' 天失效' });
-    if(it.status === 'drop') out.push({ lv: '', txt: '待丢弃' });
-    if(it.status === 'lost') out.push({ lv: 'hi', txt: '标记为丢失' });
-    if(!it.placeId && !out.length) out.push({ lv: '', txt: '还没记位置' });
+    if(e !== null && e <= 30){
+      const multi = itemBatches(it).length > 1;
+      const head = multi ? '最早一批' : '';
+      out.push({
+        k: 'expire',
+        lv: e < 0 ? 'hi' : '',
+        txt: e < 0 ? head + '已失效 ' + (-e) + ' 天' : head + '还有 ' + e + ' 天失效'
+      });
+    }
+    if(it.status === 'drop') out.push({ k: 'drop', lv: '', txt: '待丢弃' });
+    if(it.status === 'lost') out.push({ k: 'lost', lv: 'hi', txt: '标记为丢失' });
+    if(!it.placeId && !out.length) out.push({ k: 'noplace', lv: '', txt: '还没记位置' });
     return out;
   }
   const itemsOfPlace = pid => S.items.filter(i => i.placeId === pid);
@@ -1162,6 +1272,62 @@
     }
   }
 
+  /* 删一条物品：确认 → 删 → 重绘/回退 → 5 秒内可撤销
+     opts.skipConfirm 用在「数量减到 0」这种前面已经问过一遍的场景 */
+  async function deleteItemFlow(itemId, opts){
+    const it = itemById(itemId);
+    if(!it) return;
+    const o = opts || {};
+    if(!o.skipConfirm){
+      const np = picCount(it.id);
+      const ok = await askConfirm('删除「' + it.name + '」？',
+        '这个标记' + (np ? '和它的 ' + np + ' 张全貌图' : '') + '会一起删除。', '删除');
+      if(!ok) return;
+    }
+    const snap = await deleteItem(it.id, { keep: true });
+    /* 提醒页 / 物品列表是原地重绘，详情页则退回上一页 */
+    if(o.then) o.then();
+    else if(S.route && S.route.n === 'alerts') viewAlerts();
+    else if(S.route && S.route.n === 'items') viewItems();
+    else goBack();
+    toast('已删除「' + it.name + '」', { label: '撤销', run: async () => {
+      await restoreItem(snap);
+      toast('已恢复');
+      if(S.route && S.route.n === 'alerts') return viewAlerts();
+      if(S.route && S.route.n === 'items') return viewItems();
+      go({ n: 'item', id: snap.item.id });
+    }});
+  }
+
+  /* 批量删：一次清掉多条（比如攒了一堆「待丢弃」），撤销时一起回来 */
+  async function deleteManyFlow(ids, opts){
+    const o = opts || {};
+    const list = (ids || []).map(x => itemById(x)).filter(Boolean);
+    if(!list.length) return;
+    if(!o.skipConfirm){
+      const names = list.slice(0, 3).map(i => i.name).join('、') + (list.length > 3 ? ' 等' : '');
+      const ok = await askConfirm('删掉这 ' + list.length + ' 件？',
+        names + ' 会一起删掉，删完 5 秒内能撤销。', '全部删除');
+      if(!ok) return;
+    }
+    const snaps = [];
+    for(const it of list){
+      const s = await deleteItem(it.id, { keep: true });
+      if(s) snaps.push(s);
+    }
+    const repaint = () => {
+      if(S.route && S.route.n === 'alerts') return viewAlerts();
+      if(S.route && S.route.n === 'items') return viewItems();
+      render();
+    };
+    repaint();
+    toast('已删除 ' + snaps.length + ' 件', { label: '撤销', run: async () => {
+      for(const s of snaps) await restoreItem(s);
+      toast('已恢复 ' + snaps.length + ' 件');
+      repaint();
+    }});
+  }
+
   async function deletePhoto(photoId){
     const ph = photoById(photoId);
     if(!ph) return;
@@ -1295,6 +1461,31 @@
       host.querySelector('[data-sheet="cancel"]').addEventListener('click', () => close(false));
       host.querySelector('[data-sheet="ok"]').addEventListener('click', () => close(true));
       host.querySelector('.sheet-bg').addEventListener('click', () => close(false));
+    });
+  }
+
+  /* 选日期：用原生 date 控件，手机上点开就是系统日历 */
+  function askDate(o){
+    const opts = o || {};
+    return new Promise(resolve => {
+      const host = sheetHost();
+      host.innerHTML = `
+        <div class="sheet-bg"></div>
+        <div class="sheet">
+          <h3>${esc(opts.title || '选个日期')}</h3>
+          ${opts.desc ? `<p class="desc">${esc(opts.desc)}</p>` : ''}
+          <input class="dinput" id="sd" type="date" value="${esc(opts.value || '')}" />
+          <div class="btns">
+            <button class="btn" data-sheet="cancel">取消</button>
+            <button class="btn ghost" data-sheet="ok">${esc(opts.okText || '确定')}</button>
+          </div>
+        </div>`;
+      host.classList.add('on');
+      const input = host.querySelector('#sd');
+      const close = val => { host.classList.remove('on'); host.innerHTML = ''; resolve(val); };
+      host.querySelector('[data-sheet="cancel"]').addEventListener('click', () => close(null));
+      host.querySelector('[data-sheet="ok"]').addEventListener('click', () => close(input.value || ''));
+      host.querySelector('.sheet-bg').addEventListener('click', () => close(null));
     });
   }
 
@@ -1843,7 +2034,6 @@
       if(s) rows.push([k, s]);
     };
     addRow('分类', it.cat);
-    addRow('数量', itemQty(it) + (it.unit || '件'));
     addRow('成色', it.cond);
     addRow('品牌', it.brand);
     addRow('型号', it.model);
@@ -1854,9 +2044,22 @@
     if(it.total) addRow('总价', (CUR_SIGN[curOf(it)] || '') + fmtMoney(Number(it.total)) + ' ' + curOf(it));
     addRow('购买日期', dateStr(it.buyAt));
     addRow('开封日期', dateStr(it.openAt));
-    addRow('失效日期', dateStr(it.expireAt));
     addRow('保修截止', dateStr(it.warrantyAt));
     const al = itemAlerts(it);
+    /* 保质期单独成块：一批一行，最早失效的标「先用这批」。没写任何日期就不出现 */
+    const bsAll = itemBatches(it).slice().sort(batchSort);
+    const bsView = bsAll.length ? bsAll : [{ id: '', qty: itemQty(it), expireAt: it.expireAt || '' }];
+    const multiB = bsView.length > 1;
+    const showShelf = Boolean(it.expireAt) || bsAll.length > 0;
+    const shelfRow = (b, i) => {
+      const dl = daysLeft(b.expireAt);
+      const st = dl === null ? '没写日期' : (dl < 0 ? '已过 ' + (-dl) + ' 天' : '还剩 ' + dl + ' 天');
+      return `<div class="brow">
+        <span class="bd">${b.expireAt ? '至 ' + esc(b.expireAt) : '未填日期'}<small>${st}${i === 0 && multiB ? ' · 先用这批' : ''}</small></span>
+        <span class="bq">${b.qty} ${esc(it.unit || '件')}</span>
+        ${multiB ? `<button class="rdel" data-act="del-batch" data-id="${it.id}" data-bid="${b.id}" aria-label="删掉这一批">✕</button>` : ''}
+      </div>`;
+    };
 
     main.innerHTML = `
       <div class="bar">
@@ -1889,6 +2092,23 @@
       ${pics.length
         ? `<p class="hint" style="margin:2px 2px 0; text-align:left">从相册选的时候可以一次勾好几张。点图看大图，左右滑动翻下一张，可以设封面、写说明或删掉那一张。</p>`
         : `<div class="tipline">一格格的东西也能合成一条记录——比如「春季裤子」，把几条裤子各拍一张传进来。</div>`}
+
+      <div class="section-title"><span>数量</span>
+        <button class="more" data-act="edit-item" data-id="${it.id}">改单位 / 精确数</button>
+      </div>
+      <div class="qtybar">
+        <button class="qb" data-act="qty-step" data-id="${it.id}" data-step="-1" aria-label="减少一个">−</button>
+        <div class="qv"><b>${itemQty(it)}</b><span>${esc(it.unit || '件')}</span></div>
+        <button class="qb" data-act="qty-step" data-id="${it.id}" data-step="1" aria-label="增加一个">＋</button>
+      </div>
+
+      ${showShelf ? `<div class="section-title"><span>保质期${multiB ? ' · ' + bsView.length + ' 批' : ''}</span>
+        <button class="more" data-act="add-batch" data-id="${it.id}">＋ 记一批</button>
+      </div>
+      <div class="props">${bsView.map(shelfRow).join('')}</div>
+      ${multiB
+        ? `<p class="hint" style="text-align:left">用掉一件时先扣最早失效的那批；一批用完了自动消失。</p>`
+        : `<p class="hint" style="text-align:left">又买了一批、日期不一样？点上面「＋ 记一批」，各记各的，不会跟你抢同一个日期。</p>`}` : ''}
 
       <div class="section-title"><span>状态</span>
         <button class="more" data-act="item-hist" data-id="${it.id}">${isHist ? '移回当前' : '卖掉 / 送人 / 丢弃'}</button>
@@ -3380,42 +3600,88 @@
   }
 
   /* ============ 需要关注 ============ */
+  /* 提醒分三档，先看最急的 */
+  const ALERT_GROUPS = [
+    { id: 'urgent', name: '已经过期 / 丢了' },
+    { id: 'soon', name: '30 天内到期' },
+    { id: 'todo', name: '待处理' }
+  ];
+  function alertGroup(as){
+    if(as.some(a => a.lv === 'hi')) return 'urgent';
+    if(as.some(a => a.k === 'warranty' || a.k === 'expire')) return 'soon';
+    return 'todo';
+  }
   function viewAlerts(){
     setTabs('wall');
     $('#topSub').textContent = '需要处理的事项';
+    /* 一件东西可能同时命中好几条（保修过期 + 标记丢失），合并成一行。
+       不合并的话，删掉一条还剩一条同名的，看着像没删干净 */
     const list = [];
-    S.items.forEach(it => itemAlerts(it).forEach(a => list.push({ it: it, lv: a.lv, txt: a.txt })));
+    S.items.forEach(it => {
+      const as = itemAlerts(it);
+      if(!as.length) return;
+      const top = as.find(a => a.lv === 'hi') || as[0];
+      list.push({
+        it: it,
+        lv: as.some(a => a.lv === 'hi') ? 'hi' : '',
+        txt: top.txt,
+        more: as.length - 1,
+        g: alertGroup(as)
+      });
+    });
     const bAlert = backupAlert();
+    const drops = S.items.filter(i => i.status === 'drop');
     const total = list.length + (bAlert ? 1 : 0);
+
+    const alertRow = a => {
+      const pl = a.it.placeId ? placeById(a.it.placeId) : null;
+      return `<div class="row arow">
+        <button class="rmain" data-act="open-item" data-id="${a.it.id}">
+          <span class="ico">${a.lv === 'hi' ? '⚠️' : '🔔'}</span>
+          <span class="t">${esc(a.it.name)}<small>${esc(pl ? pathText(pl.id) : '暂不归置')}</small></span>
+          <span class="alv ${a.lv}">${esc(a.txt)}${a.more ? ' +' + a.more : ''}</span>
+        </button>
+        <button class="rdel" data-act="alert-del" data-id="${a.it.id}" aria-label="删掉这条记录">✕</button>
+      </div>`;
+    };
+
     main.innerHTML = `
       <div class="bar">
         <button class="back" data-act="back">‹</button>
         <div class="title">需要关注 · ${total}</div>
       </div>
-      ${total ? `<div class="list alist">
-        ${bAlert ? `<button class="row" data-act="export">
+      ${!total ? `<div class="empty"><div class="big">✅</div><h3>没有需要处理的事</h3>
+        <p>保修、失效日期快到 30 天时，会出现在这里。<br/>标记成「待丢弃」「丢失」的也会列出来。</p></div>` : `
+      ${bAlert ? `<div class="list alist">
+        <button class="row" data-act="export">
           <span class="ico">💾</span>
           <span class="t">该导出备份了<small>${esc(bAlert.txt)}</small></span>
           <span class="alv ${bAlert.lv}">去导出</span>
-        </button>` : ''}
-        ${list.map(a => {
-        const pl = a.it.placeId ? placeById(a.it.placeId) : null;
-        return `<button class="row" data-act="open-item" data-id="${a.it.id}">
-          <span class="ico">${a.lv === 'hi' ? '⚠️' : '🔔'}</span>
-          <span class="t">${esc(a.it.name)}<small>${esc(pl ? pathText(pl.id) : '暂不归置')}</small></span>
-          <span class="alv ${a.lv}">${esc(a.txt)}</span>
-        </button>`;
-      }).join('')}</div>` : `<div class="empty"><div class="big">✅</div><h3>没有需要处理的事</h3>
-        <p>保修、失效日期快到 30 天时，会出现在这里。<br/>标记成「待丢弃」「丢失」的也会列出来。</p></div>`}
+        </button>
+      </div>` : ''}
+      ${ALERT_GROUPS.map(g => {
+        const gs = list.filter(a => a.g === g.id);
+        if(!gs.length) return '';
+        return `<div class="section-title gtitle"><span>${esc(g.name)}<b class="gcount">${gs.length}</b></span></div>
+          <div class="list alist">${gs.map(alertRow).join('')}</div>`;
+      }).join('')}
+      ${drops.length > 1 ? `<button class="row" data-act="clear-drop" style="margin-top:12px">
+        <span class="ico" style="background:#fef2f2; color:#e5484d">🗑</span>
+        <span class="t">一次清掉 ${drops.length} 件待丢弃<small>${esc(drops.slice(0, 3).map(i => i.name).join('、'))}${drops.length > 3 ? ' 等' : ''}</small></span>
+        <span class="arrow">›</span>
+      </button>` : ''}
+      <p class="hint">点整行看详情；点右边 ✕ 直接删掉这条记录，5 秒内能撤销。</p>`}
     `;
   }
 
-  /* ============ 物品表单（3 步） ============ */
+  /* ============ 物品表单（2 步，只用来编辑资料） ============ */
   function blankDraft(pre){
     return Object.assign({
       id: null, name: '', cat: '其他', qty: 1, unit: '件', cond: '', status: 'in-use', placeId: null,
       brand: '', model: '', color: '', spec: '', sn: '',
-      price: '', total: '', cur: 'CNY', buyAt: '', openAt: '', expireAt: '', warrantyAt: '', note: ''
+      price: '', total: '', cur: 'CNY', buyAt: '', openAt: '', expireAt: '', warrantyAt: '', note: '',
+      /* 保质期只用来反算失效日期，不进 items（下次编辑重新填） */
+      shelfN: '', shelfU: 'm'
     }, pre || {});
   }
   /* 外层「添加物品」：只问名字，建好直接进详情页
@@ -3429,6 +3695,62 @@
       okText: '添加'
     });
     if(!name) return;
+    /* 同名已经有记录了：消耗品最常见的「又买了一份」，让用户决定合并还是新记 */
+    const same = S.items.filter(i => String(i.name || '').trim() === name)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if(same.length){
+      const top = same[0];
+      const tpl = top.placeId ? placeById(top.placeId) : null;
+      const unit = top.unit || '件';
+      const pick = await askChoice('「' + name + '」已经有了',
+        '库里 ' + same.length + ' 条记录，最新那条是 ' + itemQty(top) + ' ' + unit
+          + ' · ' + (tpl ? pathText(tpl.id) : '待归位') + '。这次是补货还是单独记？',
+        [
+          { label: '加到这条上（数量相加）', value: 'merge' },
+          { label: '单独记一条新的', value: 'new' }
+        ]);
+      if(!pick) return;
+      if(pick === 'merge'){
+        const raw = await askText({
+          title: '加几 ' + unit,
+          desc: '在原有 ' + itemQty(top) + ' ' + unit + ' 的基础上再加多少',
+          value: '1', placeholder: '1', okText: '加上'
+        });
+        if(raw === null) return;
+        const n = Number(raw);
+        if(!isFinite(n) || n <= 0) return toast('数量得填个正数');
+        /* 快到期的消耗品：新买的这批日期常常和原来的不一样，问一句再决定合批还是分开记 */
+        let newDate = '';
+        if(top.expireAt || itemBatches(top).length){
+          const cur = top.expireAt ? dateStr(top.expireAt) : '没填';
+          const c = await askChoice('新加的这一批什么时候失效？',
+            '原来那批是 ' + cur + ' 失效。日期一样就合到一批，不一样就分开记，用的时候先扣快到期的。',
+            [
+              { label: '跟原来一样（' + cur + '）', value: 'same' },
+              { label: '不一样，我选个日期', value: 'other' }
+            ]);
+          if(!c) return;
+          if(c === 'other'){
+            newDate = await askDate({ title: '这批的失效日期', desc: '不确定就先不填。', okText: '记上' });
+            if(newDate === null) return;
+          }
+        }
+        const bs = batchesOf(top);
+        if(newDate){
+          bs.push({ id: uid(), qty: n, expireAt: newDate });
+        }else{
+          /* 合到日期相同的那批，没有就加到最晚一批 */
+          const hit = bs.find(b => b.expireAt === (top.expireAt || '')) || bs[bs.length - 1];
+          hit.qty += n;
+        }
+        applyBatches(top, bs);
+        await dbPut('items', top);
+        const nowBs = itemBatches(top);
+        toast('「' + name + '」现在共 ' + itemQty(top) + ' ' + unit
+          + (nowBs.length > 1 ? '，分 ' + nowBs.length + ' 批' : ''));
+        return go({ n: 'item', id: top.id });
+      }
+    }
     const it = {
       id: uid(), ts: Date.now(), name: name,
       cat: '其他', qty: 1, unit: '件', status: 'in-use',
@@ -3530,6 +3852,18 @@
             <div class="fld"><label>购买日期</label><input data-f="buyAt" type="date" value="${esc(d.buyAt)}" /></div>
             <div class="fld"><label>开封日期</label><input data-f="openAt" type="date" value="${esc(d.openAt)}" /></div>
           </div>
+          <div class="fld">
+            <label>保质期（填了自动算失效日期）</label>
+            <div class="shelf">
+              <input data-f="shelfN" type="number" inputmode="numeric" min="0" step="1" value="${esc(d.shelfN)}" placeholder="6" />
+              <select data-f="shelfU">
+                <option value="d" ${d.shelfU === 'd' ? 'selected' : ''}>天</option>
+                <option value="m" ${(!d.shelfU || d.shelfU === 'm') ? 'selected' : ''}>个月</option>
+                <option value="y" ${d.shelfU === 'y' ? 'selected' : ''}>年</option>
+              </select>
+              <span class="shelfpre" id="shelfPre"></span>
+            </div>
+          </div>
           <div class="frow">
             <div class="fld"><label>失效日期</label><input data-f="expireAt" type="date" value="${esc(d.expireAt)}" /></div>
             <div class="fld"><label>保修截止日</label><input data-f="warrantyAt" type="date" value="${esc(d.warrantyAt)}" /></div>
@@ -3558,10 +3892,48 @@
     `;
 
     main.querySelectorAll('[data-f]').forEach(el => {
-      const set = () => { S.form.draft[el.dataset.f] = el.value; };
+      const k = el.dataset.f;
+      const set = () => {
+        S.form.draft[k] = el.value;
+        /* 保质期、开封日、购买日任一变化都重算失效日期 */
+        if(k === 'shelfN' || k === 'shelfU' || k === 'openAt' || k === 'buyAt') syncExpireFromShelf();
+      };
       el.addEventListener('input', set);
       el.addEventListener('change', set);
     });
+    if(step === 2) syncExpireFromShelf();
+  }
+
+  /* 保质期反算：填「开封日 + 保质 6 个月」，失效日期自己算出来。
+     起算日优先开封日，没开封就用购买日；只有天 / 个月 / 年三种单位。 */
+  function shelfCalc(){
+    const d = (S.form && S.form.draft) || {};
+    const n = Math.round(Number(d.shelfN));
+    if(!isFinite(n) || n <= 0) return { ok: false, why: '' };
+    const base = String(d.openAt || d.buyAt || '').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(base)) return { ok: false, why: '填开封日' };
+    const p = base.split('-').map(Number);
+    const dt = new Date(p[0], p[1] - 1, p[2]);
+    if(isNaN(dt.getTime())) return { ok: false, why: '日期不对' };
+    const u = d.shelfU || 'm';
+    if(u === 'd') dt.setDate(dt.getDate() + n);
+    else if(u === 'y') dt.setFullYear(dt.getFullYear() + n);
+    else dt.setMonth(dt.getMonth() + n);
+    const ymd = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    return { ok: true, val: ymd, base };
+  }
+  function syncExpireFromShelf(){
+    if(!S.form || !S.form.draft) return;
+    const pre = main.querySelector('#shelfPre');
+    const input = main.querySelector('[data-f="expireAt"]');
+    const r = shelfCalc();
+    if(!r.ok){
+      if(pre) pre.textContent = r.why;
+      return;
+    }
+    S.form.draft.expireAt = r.val;
+    if(input) input.value = r.val;
+    if(pre) pre.textContent = '→ ' + r.val.slice(5) + ' 失效';
   }
 
   function formNext(){
@@ -3578,6 +3950,9 @@
     if(!name) return toast('先写个物品名称');
     const editing = Boolean(d.id);
     let it = editing ? itemById(d.id) : null;
+    /* 多批次时：表单里改「失效日期」= 统一成一批；改「数量」= 从最早一批扣 / 补到最晚一批 */
+    const prevExpire = it ? String(it.expireAt || '') : '';
+    const hadBatches = it ? itemBatches(it).length > 1 : false;
     if(!it){
       it = { id: uid(), ts: Date.now(), photoId: null, x: null, y: null, box: null };
       S.items.push(it);
@@ -3597,6 +3972,11 @@
       if(d[k] !== '' && d[k] !== null && isFinite(v) && v > 0) it[k] = v; else delete it[k];
     });
     it.cur = d.cur || 'CNY';
+    if(hadBatches){
+      const want = String(d.expireAt || '').trim();
+      if(want !== prevExpire) applyBatches(it, [{ id: uid(), qty: it.qty, expireAt: want }]);
+      else reconcileQty(it, it.qty);
+    }
     await dbPut('items', it);
     S.form = null;
     toast(editing ? '已保存' : '已添加「' + name + '」');
@@ -3935,11 +4315,83 @@
   }
 
   /* ============ 事件 ============ */
+  /* 长按物品卡片：不打开详情，直接给消耗品最常用的三个动作。
+     手指一动（想滚动列表）就会收到 pointercancel，正好不会误触 */
+  let lpTimer = null, lpArmed = false, lpSwallow = false;
+  document.addEventListener('pointerdown', e => {
+    /* 新的按下让上一轮的长按状态全部作废，避免残留把这次点击吃掉 */
+    lpSwallow = false;
+    lpArmed = false;
+    if(e.button !== undefined && e.button !== 0) return;
+    const card = e.target.closest('.icard[data-act="open-item"]');
+    if(!card) return;
+    lpTimer = setTimeout(() => {
+      lpTimer = null;
+      lpArmed = true;
+      itemQuickMenu(card.dataset.id);
+    }, 500);
+  }, { passive: true });
+  /* 长按之后手指抬起时浏览器一定会补一个 click，用它把那个 click 吃掉 */
+  document.addEventListener('pointerup', () => {
+    if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
+    if(lpArmed){ lpArmed = false; lpSwallow = true; }
+  }, { passive: true });
+  document.addEventListener('pointercancel', () => {
+    if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
+    if(lpArmed){ lpArmed = false; lpSwallow = true; }
+  }, { passive: true });
+
+  /* 长按弹出的快捷菜单 */
+  async function itemQuickMenu(itemId){
+    const it = itemById(itemId);
+    if(!it) return;
+    const place = it.placeId ? placeById(it.placeId) : null;
+    const qty = itemQty(it);
+    const unit = it.unit || '件';
+    const pick = await askChoice('「' + it.name + '」',
+      qty + ' ' + unit + ' · ' + (place ? pathText(place.id) : '待归位'),
+      [
+        { label: '用掉 1 ' + unit, value: 'minus' },
+        { label: '换个位置', value: 'place' },
+        { label: '删除这条记录', value: 'del' }
+      ]);
+    if(!pick) return;
+    if(pick === 'minus'){
+      if(qty > 1){
+        consumeOne(it);
+        await dbPut('items', it);
+        toast('「' + it.name + '」还剩 ' + itemQty(it) + ' ' + unit);
+        if(S.route && S.route.n === 'items') return paintItems();
+        return render();
+      }
+      const ok = await askConfirm('只剩最后 1 ' + unit + '了',
+        '用完了就把「' + it.name + '」这条记录删掉，删完 5 秒内能撤销。', '用完了，删掉');
+      if(!ok) return;
+      return deleteItemFlow(it.id, { skipConfirm: true });
+    }
+    if(pick === 'place'){
+      const r = await choosePlace(it.placeId);
+      if(r.cancel) return;
+      it.placeId = r.placeId;
+      await dbPut('items', it);
+      toast(it.placeId ? '已放到「' + pathText(it.placeId) + '」' : '已改为待归位');
+      if(S.route && S.route.n === 'items') return paintItems();
+      return render();
+    }
+    if(pick === 'del') return deleteItemFlow(it.id);
+  }
+
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-act]');
     if(!t) return;
     const act = t.dataset.act;
     const id = t.dataset.id;
+
+    /* 长按那次手指抬起会补一个 click，吃掉它，否则会连带打开详情 */
+    if(lpSwallow){
+      lpSwallow = false;
+      if(act === 'open-item') return;
+    }
 
     if(act === 'back') return goBack();
     /* 点底栏四个 Tab = 换根：直接切过去，不记返回，返回栈清空 */
@@ -4164,19 +4616,79 @@
       else viewPhoto(it.photoId, it.id);
       return;
     }
-    if(act === 'del-item'){
+    if(act === 'clear-drop'){
+      return deleteManyFlow(S.items.filter(i => i.status === 'drop').map(i => i.id));
+    }
+    if(act === 'alert-del'){
+      return deleteItemFlow(id, { skipConfirm: true });
+    }
+    if(act === 'qty-step'){
       const it = itemById(id);
       if(!it) return;
-      const np = picCount(it.id);
-      const ok = await askConfirm('删除「' + it.name + '」？',
-        '这个标记' + (np ? '和它的 ' + np + ' 张全貌图' : '') + '会一起删除。', '删除');
+      const step = Number(t.dataset.step) || 0;
+      const cur = itemQty(it);
+      if(step > 0){
+        /* 加号算「同一批又拿了一件」：记到最晚失效的那批上 */
+        const bs = batchesOf(it).sort(batchSort);
+        bs[bs.length - 1].qty += 1;
+        applyBatches(it, bs);
+        await dbPut('items', it);
+        return viewItem(it.id);
+      }
+      if(cur > 1){
+        consumeOne(it);
+        await dbPut('items', it);
+        return viewItem(it.id);
+      }
+      /* 最后一件再减就是归零：干脆问一句要不要把记录也清掉 */
+      const unit = it.unit || '件';
+      const ok = await askConfirm('只剩最后 1 ' + unit + '了',
+        '再减就归零。如果用完了，可以直接把「' + it.name + '」这条记录删掉，删完 5 秒内能撤销。',
+        '用完了，删掉');
       if(!ok) return;
-      const snap = await deleteItem(it.id, { keep: true });
-      goBack();   // 回到刚才那一页（物品列表 / 位置图 / 首页）
-      toast('已删除「' + it.name + '」', { label: '撤销', run: async () => {
-        await restoreItem(snap);
-        toast('已恢复');
-        go({ n: 'item', id: snap.item.id });
+      return deleteItemFlow(it.id, { skipConfirm: true });
+    }
+    if(act === 'del-item'){
+      return deleteItemFlow(id);
+    }
+    if(act === 'add-batch'){
+      const it = itemById(id);
+      if(!it) return;
+      const unit = it.unit || '件';
+      const raw = await askText({
+        title: '这一批几 ' + unit,
+        desc: '同一件东西、不同有效期，分开记才不会算错。',
+        value: '1', placeholder: '1', okText: '下一步'
+      });
+      if(raw === null) return;
+      const n = Number(raw);
+      if(!isFinite(n) || n <= 0) return toast('数量得填个正数');
+      const want = await askDate({
+        title: '这批什么时候失效',
+        desc: '不确定就先不填，之后还能补。',
+        okText: '记上'
+      });
+      if(want === null) return;
+      const bs = batchesOf(it);
+      bs.push({ id: uid(), qty: n, expireAt: want });
+      applyBatches(it, bs);
+      await dbPut('items', it);
+      toast('已记上 ' + n + ' ' + unit + (want ? '（' + dateStr(want) + ' 失效）' : '（没写日期）'));
+      return viewItem(it.id);
+    }
+    if(act === 'del-batch'){
+      const it = itemById(id);
+      if(!it) return;
+      const bid = t.dataset.bid;
+      const bs = itemBatches(it).filter(b => b.id !== bid);
+      if(!bs.length) return;
+      const snap = JSON.parse(JSON.stringify(it));
+      applyBatches(it, bs);
+      await dbPut('items', it);
+      viewItem(it.id);
+      toast('已删掉这一批', { label: '撤销', run: async () => {
+        await dbPut('items', snap);
+        viewItem(snap.id);
       }});
       return;
     }
